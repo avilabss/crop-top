@@ -17,6 +17,7 @@ One tool, on the start page. Choose pictures, fill in only what's needed, save:
 - **Shape** by its numbers, such as 1 × 1, 35 × 45 or 16 × 9, or drawn by hand on the frame's corners and edges.
 - **Format:** see below.
 - **Place and turn:** one picture gets a frame to move, zoom and turn it in. Several at once are cut evenly around the middle. A crop drawn by hand belongs to its picture and isn't part of a link.
+- **Background:** taken away on the device, and transparent, white or any colour behind. See below.
 - **Hidden data:** says when a picture tells where, when and with what it was taken. Saved files don't carry it.
 
 All of it together, in one go. It works without a connection after the first visit, with a keyboard, a screen reader, large text, and in light and dark.
@@ -41,6 +42,19 @@ JPEG and BMP have no transparency, so what's see-through becomes white. JPEG, PN
 
 Not opened: camera RAW, where every maker has its own format and a picture first has to be developed, which is another kind of tool; PSD, whose layers only its own program shows right; JPEG 2000, which hardly anyone has. Of TIFF, the rare kinds with Lab colours, whole numbers over 16 bits, or a list of more than 256 colours or in a file made for over 4 GB. Of JPEG XL, hidden data that is compressed isn't shown.
 
+## Without its background
+
+Someone chooses "Fine" or "Quick" once. What it needs is downloaded only then, with its size said before and its progress shown, and it also works without a connection from then on.
+
+- **Fine** is good for people, animals, things and writing, hair included. What still goes wrong: glass, spokes and nets, a subject as dark as what's behind it, and pictures where it isn't clear what the subject is.
+- **Quick** is a rough version for slow connections: fine for one clear thing in front of a calm background, and it may lose half a scarf.
+
+What's missing or left over can be brought back or taken away with a finger, in one picture at a time. A result says to look at its edges. Where a browser can't do it, the page says so.
+
+A format that can't be transparent and a transparent background exclude each other. What was chosen last stays, the other becomes PNG or white, and the page says which.
+
+`background.md` has how it was chosen and what it needs.
+
 ## A link that carries the settings
 
 A club, a school or a shop can share a link that opens the tool with its numbers filled in, such as `/#unit=mm&width=35&height=45&maxkb=250`. "Copy a link with these settings" makes one, and it can be written by hand. The rules stay with those who made them: this site neither keeps nor checks them.
@@ -56,6 +70,7 @@ The settings stand after the `#`, which browsers never send, so no server learns
 | `maxmb`, `minmb` | The same in MB, from 0.01 to 50, with a dot for decimals. An MB is 1,000,000 bytes in `maxmb` and 1,048,576 in `minmb`. Both sizes share one unit, so beside a KB name they count as unknown | No limit |
 | `shape` | `1x1`, `35x45`, `4x5`, `5x7`, `3x4`, `2x3`, `9x16`, `4x3`, `3x2` or `16x9`. Without effect when both width and height are given | As it is |
 | `format` | `jpeg`, `png`, `webp`, `avif`, `gif`, `tiff`, `bmp`, `ico` or `jxl` | `jpeg` |
+| `background` | `transparent`, or a colour behind as six hexadecimal digits, such as `ffffff`. With `transparent`, a format that can't be becomes `png` | Kept |
 
 Capital letters make no difference. An unknown name, or a value that's empty, unknown, impossible or not available in this browser, is left out, and the page says that part of the link couldn't be used. The rest is filled in. Of a minimum and a maximum that no file can meet together, the maximum stays.
 
@@ -72,7 +87,6 @@ Before a second language is offered, the links to the other languages also have 
 ## What it leaves out
 
 - Rules, presets or lists for particular forms, documents, countries or websites, see above.
-- Removing or whitening the background, so far. `background.md` has what was tried: good enough in front of a plain wall, not yet elsewhere.
-- PDFs. Layers, filters, drawing and text on pictures.
+- PDFs. Layers, filters, drawing and text on pictures, and another picture behind one.
 - Accounts, uploads, analytics, advertising, and waiting that isn't work.
 - Several results as one ZIP, and moving pictures: later, if people ask.

@@ -14,6 +14,13 @@ export interface Opened {
   hidden: Hidden;
 }
 
+/** How much of each pixel stays, from 0 to 255, for the whole upright photo stretched to these sides. */
+export interface Mask { width: number; height: number; alpha: Uint8Array<ArrayBuffer> }
+
+/** Drawn by hand, to bring something back or take it away. In shares of the upright photo: the points of its
+ *  width and height in turn, the radius of its longer side. */
+export interface Stroke { keep: boolean; radius: number; points: number[] }
+
 export interface Order {
   /** Quarter turns clockwise. The crop counts from the corner of the turned picture. */
   turns: number;
@@ -21,6 +28,8 @@ export interface Order {
   width: number;
   height: number;
   format: FormatName;
+  /** Takes the background away. A colour `behind` is six hexadecimal digits, and without one it's transparent. */
+  cut?: { behind?: string; strokes: Stroke[] };
   /** Of the file, in bytes. */
   min?: number;
   max?: number;
@@ -54,10 +63,11 @@ export type Problem = 'unreadable' | 'heic' | 'load' | 'tooLarge' | 'failed';
 export type Request =
   /** `drawn`: what the page made of a file that browsers only draw in a document. */
   | { id: number; do: 'open'; file: File; drawn?: ImageBitmap }
+  | { id: number; do: 'cut'; source: number; mask: Mask }
   | { id: number; do: 'make'; source: number; order: Order }
   | { id: number; do: 'close'; source: number };
 
-export type Answer = { id: number; opened: Opened } | { id: number; made: Made } | { id: number; problem: Problem };
+export type Answer = { id: number; opened: Opened } | { id: number; cut: ImageBitmap } | { id: number; made: Made } | { id: number; problem: Problem };
 
 /** Not an answer to anything: a part was loaded that isn't saved with the page, see `parts.ts`. */
 export interface Used { used: string }

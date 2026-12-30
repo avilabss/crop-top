@@ -2,6 +2,10 @@
 
 Version numbers follow [Semantic Versioning](https://semver.org). What they promise is the [names and values in shared links](docs/product.md#a-link-that-carries-the-settings).
 
+## Unreleased
+
+- **Take the background away,** on the device, and leave it transparent or put white or any other colour behind. What does it is downloaded when it's first used, 33 or 6 MB, and works without a connection after that. A finger or the mouse can bring parts back or take more away. Not on iPhones and iPads with iOS 16. In links it's `background`.
+
 ## 1.0.0 (2026-12-31)
 
 The first release, as a website for every current browser on phones and computers.

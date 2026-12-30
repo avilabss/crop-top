@@ -4,6 +4,18 @@ import type { Crop } from './protocol';
 /** Pixels between the crop and the edge of the stage, so that a finger can get hold of a corner. */
 const MARGIN = 24;
 
+/** The radius of the brush, in screen pixels: about a fingertip, and finer in the picture when it's zoomed in. */
+const BRUSH = 14;
+
+/** Draws on the picture. Places are shares of the upright picture's width and height, the radius one of its
+ *  longer side. */
+export interface Hand {
+  begin(x: number, y: number, radius: number): void;
+  to(x: number, y: number): void;
+  /** Not `kept` when a second finger came, which means to move the picture and not to draw. */
+  end(kept: boolean): void;
+}
+
 /** Every way a finger can leave. The last also comes when the browser takes it away. */
 const ENDS = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
 
@@ -26,6 +38,10 @@ type Place = [number, number, number, number, number, number, number, number];
 export class Frame {
   /** Whether there is a picture, which is on the canvas. */
   private picture = false;
+  /** With it, one finger draws. Two still move and zoom. */
+  private hand?: Hand;
+  /** The finger that draws. */
+  private drawing?: number;
   private source = { width: 1, height: 1 };
   private shape = 1;
   /** Where the shape comes from: asked for, the picture's own, or drawn by hand. */
@@ -45,7 +61,8 @@ export class Frame {
   private aim: Place = [0, 0, 0, 0, 0, 0, 0, 0];
   private size = { width: 0, height: 0 };
   private glide = new Glide(8, () => this.draw());
-  private canvas: HTMLCanvasElement;
+  /** The picture, upright and whole, as it's seen now. */
+  readonly canvas: HTMLCanvasElement;
   private parts: Record<'shade' | 'line' | 'third', HTMLElement[]>;
   private grips: HTMLElement[];
   private tries = 0;
@@ -70,14 +87,20 @@ export class Frame {
     element.addEventListener('pointerdown', (e) => {
       if (this.letGo) return; // a second finger, beside the one on a corner
       const grip = (e.target as HTMLElement).dataset;
-      if (grip.x && !this.pointers.size) return this.hold(e, +grip.x, +grip.y!);
+      if (grip.x && !this.pointers.size && !this.hand) return this.hold(e, +grip.x, +grip.y!);
       element.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.hand && this.pointers.size === 1) {
+        this.drawing = e.pointerId;
+        return this.hand.begin(...this.at(e));
+      }
+      this.finish(false);
       element.classList.add('moving');
     });
     for (const end of ENDS) {
       element.addEventListener(end, (e) => {
         this.pointers.delete(e.pointerId);
+        if (e.pointerId === this.drawing) this.finish();
         if (!this.pointers.size && !this.letGo) element.classList.remove('moving');
       });
     }
@@ -147,7 +170,8 @@ export class Frame {
     this.element.inert = false;
     this.canvas.width = picture.width;
     this.canvas.height = picture.height;
-    this.canvas.getContext('2d')!.drawImage(picture, 0, 0);
+    this.canvas.style.setProperty('--check', `${Math.max(picture.width, picture.height) / 20}px`); // two squares each way
+    this.paint(picture);
     picture.close(); // up to 16 MB
     this.setShape(shape);
     // It comes down into the frame, while the corners go to it from where they are. An eighth larger is enough to
@@ -169,6 +193,20 @@ export class Frame {
     this.picture = false;
     this.element.inert = true;
     this.update();
+  }
+
+  /** Shows this in place of the picture. It has to have the same sides. */
+  paint(picture: CanvasImageSource) {
+    const context = this.canvas.getContext('2d')!;
+    context.globalCompositeOperation = 'copy'; // or what was there would show through
+    context.drawImage(picture, 0, 0);
+  }
+
+  /** Lets one finger draw with this, or move the picture again. */
+  handOver(hand?: Hand) {
+    this.drop();
+    this.hand = hand;
+    this.element.classList.toggle('drawing', Boolean(hand));
   }
 
   /** Width divided by height, or nothing for the picture's own. */
@@ -212,6 +250,12 @@ export class Frame {
   private drag(e: PointerEvent) {
     const before = this.pointers.get(e.pointerId);
     if (!before) return;
+    if (e.pointerId === this.drawing) {
+      const [x, y] = this.at(e);
+      return this.hand!.to(x, y);
+    }
+    // One of two fingers that moved the picture is left.
+    if (this.hand && this.pointers.size === 1) return;
     const now = { x: e.clientX, y: e.clientY };
     const other = [...this.pointers].find(([id]) => id !== e.pointerId)?.[1];
     const distance = (p: { x: number; y: number }) => Math.hypot(p.x - other!.x, p.y - other!.y);
@@ -221,6 +265,25 @@ export class Frame {
     const [dx, dy] = [(now.x - before.x) * share, (now.y - before.y) * share];
     if (!other) return this.move(dx, dy, 1, undefined, false);
     this.move(dx, dy, distance(now) / Math.max(1, distance(before)), this.fromCentre((now.x + other.x) / 2, (now.y + other.y) / 2), false);
+  }
+
+  /** Where a finger is on the upright picture, in shares of its sides, and the brush's radius in shares of the
+   *  longer one. By where the picture is seen, also while it glides or turns. */
+  private at(e: PointerEvent): [number, number, number] {
+    const [middleX, middleY, wide, angle] = [4, 5, 6, 7].map((i) => this.aim[i] + this.glide.off[i]);
+    const { width, height } = this.source;
+    const [scale, turned, from] = [wide / width, (angle * Math.PI) / 180, this.fromCentre(e.clientX, e.clientY)];
+    const [x, y] = [(from.x - middleX) / scale, (from.y - middleY) / scale];
+    return [
+      0.5 + (x * Math.cos(turned) + y * Math.sin(turned)) / width, 0.5 + (y * Math.cos(turned) - x * Math.sin(turned)) / height,
+      BRUSH / scale / Math.max(width, height),
+    ];
+  }
+
+  private finish(kept = true) {
+    if (this.drawing === undefined) return;
+    this.drawing = undefined;
+    this.hand!.end(kept);
   }
 
   private fromCentre(x: number, y: number) {
@@ -311,6 +374,7 @@ export class Frame {
   /** What a hand on the glass still holds belongs to the crop from before a turn or another picture. */
   private drop() {
     this.letGo?.();
+    this.finish();
     this.pointers.clear();
     this.element.classList.remove('moving');
   }

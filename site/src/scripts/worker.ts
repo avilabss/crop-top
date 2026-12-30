@@ -1,9 +1,10 @@
-import init, { Scaler, fill, read_hidden } from '../wasm/crop_top_wasm.js';
+import init, { Picture, Scaler, fill, read_hidden } from '../wasm/crop_top_wasm.js';
 import wasmUrl from '../wasm/crop_top_wasm_bg.wasm?url';
 import { containerOf } from './container';
 import { FORMATS, format as about } from './formats';
-import { Trouble, arrived, heic, jxlReader, tiff } from './parts';
-import type { Answer, Hidden, Made, Opened, Order, Request } from './protocol';
+import type { Cutout } from './mask';
+import { Trouble, arrived, cutter, heic, jxlReader, tiff } from './parts';
+import type { Answer, Hidden, Made, Mask, Opened, Order, Request } from './protocol';
 import { best } from './search';
 import { withFewerColours, writeAs } from './write-as';
 
@@ -12,6 +13,8 @@ type Source = ImageBitmap | OffscreenCanvas;
 const ready = init({ module_or_path: wasmUrl });
 ready.catch(() => {}); // each request that needs it reports the failure
 const open = new Map<number, Source>();
+/** What stays without the background, for the photos that were asked for without it. */
+const cutouts = new Map<Source, Cutout>();
 
 // One request at a time, so that there's never more than one large photo being decoded.
 let last = Promise.resolve();
@@ -26,18 +29,20 @@ async function handle(data: Request) {
     await arrived(ready);
     answer = data.do === 'open'
       ? { id: data.id, opened: await openFile(data.id, data.file, data.drawn) }
+      : data.do === 'cut' ? { id: data.id, cut: await cut(open.get(data.source)!, data.mask) }
       : { id: data.id, made: await make(open.get(data.source)!, data.order) };
   } catch (error) {
     console.error(error);
     if (data.do === 'open') close(data.id); // it may have failed after decoding, for lack of memory
     answer = { id: data.id, problem: error instanceof Trouble ? error.problem : 'failed' };
   }
-  self.postMessage(answer, { transfer: 'opened' in answer ? [answer.opened.preview] : [] });
+  self.postMessage(answer, { transfer: 'opened' in answer ? [answer.opened.preview] : 'cut' in answer ? [answer.cut] : [] });
 }
 
 /** Gives a photo's memory back now and not whenever the browser gets to it: it can be 400 MB. */
 function close(id: number) {
   const source = open.get(id);
+  if (source) forget(source);
   if (source instanceof ImageBitmap) source.close();
   else if (source) source.width = source.height = 0;
   open.delete(id);
@@ -49,14 +54,42 @@ async function openFile(id: number, file: File, drawn?: ImageBitmap): Promise<Op
   open.set(id, source);
 
   const { width, height } = source;
+  return { width, height, preview: preview(source).transferToImageBitmap(), hidden: hiddenIn(bytes) };
+}
+
+function preview(source: Source): OffscreenCanvas {
   // As many pixels as the stage has on a large screen, at two for each of its units. At most 16 MB, beside
   // the 48 MB of an opened photo of 12 megapixels. A movement only changes its place, so it's drawn once.
-  const scale = Math.min(1, 2048 / Math.max(width, height));
-  const small = new OffscreenCanvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
-  const context = small.getContext('2d')!;
+  const scale = Math.min(1, 2048 / Math.max(source.width, source.height));
+  return stretched(source, Math.max(1, Math.round(source.width * scale)), Math.max(1, Math.round(source.height * scale)));
+}
+
+function stretched(source: Source, width: number, height: number): OffscreenCanvas {
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d')!;
   context.imageSmoothingQuality = 'high';
-  context.drawImage(source, 0, 0, small.width, small.height);
-  return { width, height, preview: small.transferToImageBitmap(), hidden: hiddenIn(bytes) };
+  context.drawImage(source, 0, 0, width, height);
+  return canvas;
+}
+
+const pixels = (canvas: OffscreenCanvas) =>
+  new Uint8Array(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
+
+/** Keeps the mask with its photo, and gives back what the stage shows: the same without its background. */
+async function cut(source: Source, { width, height, alpha }: Mask): Promise<ImageBitmap> {
+  forget(source);
+  const Cutout = await cutter();
+  const cutout = new Cutout(pixels(stretched(source, width, height)), alpha, width, height, source.width / source.height);
+  cutouts.set(source, cutout);
+  const canvas = preview(source);
+  const shown = new Uint8ClampedArray(cutout.apply(pixels(canvas), canvas.width, 0, 0, 1, 1, 0));
+  canvas.getContext('2d')!.putImageData(new ImageData(shown, canvas.width, canvas.height), 0, 0);
+  return canvas.transferToImageBitmap();
+}
+
+function forget(source: Source) {
+  cutouts.get(source)?.free();
+  cutouts.delete(source);
 }
 
 /** The browser's own decoder first: one of ours would be no faster on the whole, and this one is already here. */
@@ -98,9 +131,18 @@ function hiddenIn(bytes: Uint8Array): Hidden {
 }
 
 function scale(source: Source, order: Order, width: number, height: number) {
-  const scaler = new Scaler(order.crop.width, order.crop.height, width, height, !about(order.format).transparent);
+  const { crop, cut, turns } = order;
+  const scaler = new Scaler(crop.width, crop.height, width, height, !cut && !about(order.format).transparent);
   for (const rows of rowsOf(source, order)) scaler.push(rows);
-  return scaler.finish();
+  const picture = scaler.finish();
+  if (!cut) return picture;
+  const cutout = cutouts.get(source)!;
+  cutout.wipe();
+  for (const { keep, radius, points } of cut.strokes) cutout.draw(keep, radius, Float32Array.from(points));
+  const [w, h] = turns % 2 ? [source.height, source.width] : [source.width, source.height];
+  const behind = cut.behind === undefined ? undefined : parseInt(cut.behind, 16);
+  // After scaling, so that the work goes by the size of the result and not of the photo.
+  return new Picture(cutout.apply(picture.rgba(), width, crop.x / w, crop.y / h, crop.width / w, crop.height / h, turns, behind), width, height);
 }
 
 async function make(source: Source, order: Order): Promise<Made> {

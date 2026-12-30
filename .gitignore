@@ -9,4 +9,6 @@ dist/
 .astro/
 out/
 site/src/wasm/
+models/*.model
+models/*.part
 .vercel/

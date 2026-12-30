@@ -56,3 +56,10 @@ export const writers = () => part('write', async () => {
   await load();
   return writers;
 });
+
+/** The engine that finds the background belongs to the same part, see `cut-out.ts`. */
+export const cutter = () => part('cut', async () => {
+  const { Cutout, load } = await import('./mask');
+  await load();
+  return Cutout;
+});

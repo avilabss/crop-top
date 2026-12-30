@@ -1,3 +1,5 @@
+import type { Sizes } from './background';
+import type { Cutting } from './cutting';
 import { type FormatName, format } from './formats';
 import { Frame } from './frame';
 import { fillFrom, linkFor } from './link';
@@ -6,6 +8,8 @@ import type { Answer, Crop, Opened, Order, Problem, Request, Used } from './prot
 
 export interface Setup {
   words: Record<string, string>;
+  /** What has to be downloaded to take a background away. */
+  sizes: Sizes;
 }
 
 type Unsent<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -108,7 +112,7 @@ const INCHES: Record<string, number> = { mm: 1 / 25.4, cm: 1 / 2.54, in: 1 };
  *  dropped when it arrives. */
 export function start(element: HTMLElement) {
   const setup: Setup = JSON.parse(element.querySelector('script[type="application/json"]')!.textContent!);
-  const { words } = setup;
+  const { words, sizes } = setup;
   const form = element.querySelector('form')!;
   const input = element.querySelector<HTMLInputElement>('input[type=file]')!;
   const stage = element.querySelector<HTMLElement>('.stage')!;
@@ -134,6 +138,20 @@ export function start(element: HTMLElement) {
   /** The files that couldn't be opened, and the message on the page for each. */
   const unopened = new Map<number, Element>();
   let timer = 0;
+
+  /** The colour behind, "transparent", or nothing to keep the background. */
+  const behind = () => field('background').value;
+  /** What takes it away, once someone has asked for that. */
+  let cutting: Cutting | undefined;
+  let coming: Promise<Cutting> | undefined;
+  const needCutting = () => coming ??= import('./cutting').then(({ Cutting }) => {
+    cutting = new Cutting({ element, words, sizes, frame, behind, ask, keep, changed, soon });
+    sync();
+    return cutting;
+  }).catch((error) => {
+    coming = undefined; // the next change tries again
+    throw error;
+  });
 
   const frame = new Frame(
     stage, stage.querySelector('.frame')!, field('zoom'), (crop, x, y) => fill(words.framePlace, { w: crop.width, h: crop.height, x, y }), () => soon(),
@@ -219,9 +237,36 @@ export function start(element: HTMLElement) {
     return length && Math.max(1, Math.round(inches ? length * inches * number('dpi')! : length));
   }
 
-  const chips = form.querySelectorAll<HTMLElement>('.chips button');
+  const chips = form.querySelectorAll<HTMLElement>('.chips[data-for] button');
   /** Around the pressed button of a field. */
   const rings: Record<string, HTMLElement> = {};
+  const colour = form.querySelector<HTMLInputElement>('[type=color]')!;
+  const instead = form.querySelector<HTMLElement>('.instead')!;
+
+  /** Not every format can be transparent. What was chosen last stays, and the page says what gave way to it. */
+  function reconcile(last: 'format' | 'background') {
+    const { label, transparent } = format(field('format').value as FormatName);
+    instead.textContent = '';
+    if (transparent || behind() !== 'transparent') return;
+    if (last === 'format') field('background').value = 'ffffff';
+    else field('format').value = 'png';
+    instead.textContent = fill(last === 'format' ? words.nowWhite : words.nowPng, { format: label });
+  }
+
+  /** Shows what there is to choose for a background. */
+  function offer() {
+    if (behind()) needCutting().then((it) => it.offer(), () => {}); // `run` says that it didn't load
+  }
+  // The browser asks for the colour itself. Until then it's the one it shows.
+  for (const kind of ['click', 'input']) {
+    colour.addEventListener(kind, (e) => {
+      e.stopPropagation();
+      field('background').value = colour.value.slice(1);
+      announce('');
+      changed();
+      offer();
+    });
+  }
 
   /** What depends on other fields. Also at the start, because browsers fill a form in again on a reload. */
   function sync() {
@@ -259,6 +304,13 @@ export function start(element: HTMLElement) {
       slide(ring, before);
     }
     if (field('shape').disabled) rings.shape?.remove();
+    const own = Boolean(behind()) && !form.querySelector('[data-for=background] [aria-pressed=true]');
+    colour.parentElement!.classList.toggle('pressed', own);
+    if (own) {
+      colour.value = `#${behind()}`;
+      rings.background?.remove();
+    }
+    cutting?.sync();
   }
   sync();
   frame.setShape(shaped = shape());
@@ -272,8 +324,10 @@ export function start(element: HTMLElement) {
       // Pressed again, it undoes what a hand did to the crop.
       else if (name === 'shape' && field(name).value === value) shaped = NaN;
       field(name).value = value!;
+      if (name === 'format' || name === 'background') reconcile(name);
       announce('');
       changed();
+      if (name === 'background') offer();
     });
   }
   // A field that's folded away can't say what's wrong with it.
@@ -296,6 +350,11 @@ export function start(element: HTMLElement) {
     if (todo.length) work(++turn);
   });
 
+  addEventListener('pagehide', () => {
+    turn++; // what gets stopped here isn't a failure to report
+    cutting?.stop();
+  });
+
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('input', (e) => {
     if (e.target === input || (e.target as HTMLElement).getAttribute('name') === 'zoom') return;
@@ -305,6 +364,8 @@ export function start(element: HTMLElement) {
   function changed() {
     sync();
     frame.rest();
+    cutting?.dress();
+    if (!behind()) cutting?.stop();
     // Only then, because it also puts the picture back to the middle.
     if (shape() !== shaped) frame.setShape(shaped = shape());
     soon();
@@ -323,6 +384,7 @@ export function start(element: HTMLElement) {
     const all = fillFrom(location.hash, field, sync);
     if (all === undefined) return;
     announce(all ? '' : words.linkPartly);
+    reconcile('background');
     changed();
     // On a phone the shapes are a row to push along, and the one asked for may be outside.
     const shapes = form.querySelector<HTMLElement>('.shape .chips')!;
@@ -388,6 +450,7 @@ export function start(element: HTMLElement) {
     framed = last = undefined;
     frame.leave();
     field('zoom').disabled = field('turn').disabled = true;
+    cutting?.forget();
     if (!single()) {
       state('many');
       guide();
@@ -406,6 +469,7 @@ export function start(element: HTMLElement) {
     field('zoom').disabled = field('turn').disabled = false;
     state('one');
     frame.show(source.preview, source.width, source.height, shaped = shape());
+    cutting?.dress();
     run();
   }
 
@@ -421,6 +485,18 @@ export function start(element: HTMLElement) {
     if (!framed) release();
     if (!form.reportValidity()) return clear();
     status.textContent = words.working;
+    if (behind()) {
+      const obstacle = await needCutting().then((it) => it.obstacle(), (error) => {
+        console.error(error);
+        return 'cantLoad' as const;
+      });
+      if (mine !== turn) return;
+      cutting?.sync();
+      if (obstacle) {
+        clear();
+        return void warn(words[obstacle]);
+      }
+    }
     if (framed) {
       if (!held) {
         const id = held = framed.id = ++requests;
@@ -434,6 +510,14 @@ export function start(element: HTMLElement) {
         clear();
         unopened.set(0, complain(files[0], again.problem));
         return;
+      }
+      if (behind()) {
+        const problem = await cutting!.framed(framed);
+        if (mine !== turn || problem === 'stopped') return;
+        if (problem) {
+          clear();
+          return void (problem === 'device' ? warn(words.cantCut) : complain(files[0], problem));
+        }
       }
       const crop = frame.crop();
       const answer = await make(framed, order(framed, crop, frame.turns));
@@ -452,11 +536,28 @@ export function start(element: HTMLElement) {
       const file = files[todo[0]];
       status.textContent = words.working;
       const source = await open(file);
-      if (typeof source !== 'string') source.preview.close();
-      if (mine !== turn) return;
       if (typeof source === 'string') {
+        if (mine !== turn) return;
         unopened.set(todo[0], complain(file, source));
         continue;
+      }
+      const mask = behind() && mine === turn ? await cutting!.mask(source.preview, todo[0]) : undefined;
+      source.preview.close();
+      if (mine !== turn || mask === 'stopped') return;
+      if (typeof mask === 'string') {
+        release();
+        // It would be the same for the others. All get another try after coming back to this page.
+        return void unopened.set(todo[0], mask === 'device' ? warn(words.cantCut) : complain(file, mask));
+      }
+      if (mask) {
+        const answer = await ask({ do: 'cut', source: source.id, mask });
+        if ('cut' in answer) answer.cut.close();
+        if (mine !== turn) return;
+        if (!('cut' in answer)) {
+          release();
+          complain(file, 'problem' in answer ? answer.problem : 'failed');
+          continue;
+        }
       }
       const crop = cut(source);
       const answer = await make(source, order(source, crop, 0));
@@ -464,6 +565,7 @@ export function start(element: HTMLElement) {
       release();
       show(file, source, crop, answer);
     }
+    cutting?.stop(); // which gives its memory back
   }
 
   async function make(source: Source, order: Order): Promise<Answer | { tooLarge: Order } | { tooLong: Order }> {
@@ -494,6 +596,7 @@ export function start(element: HTMLElement) {
     return {
       crop, turns, width, height,
       format: name,
+      cut: behind() ? { behind: behind() === 'transparent' ? undefined : behind(), strokes: cutting?.strokes ?? [] } : undefined,
       ...limits(),
       // With the field emptied as well, which pixels allow: a link without a resolution means the same.
       dpi: number('dpi') ?? +field('dpi').defaultValue,
@@ -603,6 +706,7 @@ export function start(element: HTMLElement) {
     // A little stretching can't be seen, and rounding a crop causes some.
     if (made.width > crop.width * 1.1) line(main, words.enlarged, 'warn');
     if (made.noisy) line(main, words.noisy, 'warn');
+    if (behind()) line(li, words.cutCheck, 'soft');
     if (made.padding) line(li, fill(words.padded, { min: min!, unit, added: size(made.padding) }), 'soft');
     if (made.colours) line(li, fill(words.fewerColours, { format: label, colours: made.colours }), 'soft');
     if (name === 'ico' && !number('width') && !number('height')) line(li, words.iconSizes, 'soft');

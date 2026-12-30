@@ -4,14 +4,15 @@ One core in Rust decides everything about a picture. The website runs it as WebA
 
 | Part | Where | What it does |
 |---|---|---|
-| Core | `core/` | Scaling, JPEG at an exact file size, filling up any format, reading hidden data, finding the parts of a HEIC. No screen, no files, no browser; tested on Linux |
+| Core | `core/` | Scaling, JPEG at an exact file size, filling up any format, taking a background away once it's known what stays, reading hidden data, finding the parts of a HEIC. No screen, no files, no browser; tested on Linux |
 | Formats | `codecs/` | Reading TIFF, writing GIF, TIFF, BMP, ICO and PNG with few colours. One Cargo feature each, so that nobody carries all of them |
 | Bindings | `wasm/`, `wasm-*/` | The core and the formats for the browser. All but `wasm/` are loaded only when they're used, see "Formats as parts" |
-| Site | `site/` | Astro pages, built once, no framework in the browser. `src/scripts/worker.ts` does the work off the page's thread, `workbench.ts` runs the page, `frame.ts` is the frame to crop in, `motion.ts` what everything moves with, `link.ts` reads and writes a link with settings (`product.md` has its names), `formats.ts` says what each format can do |
+| Site | `site/` | Astro pages, built once, no framework in the browser. `src/scripts/worker.ts` does the work off the page's thread, `workbench.ts` runs the page, `cutting.ts` what's about backgrounds and only comes when that's asked for, `frame.ts` is the frame to crop in, `motion.ts` what everything moves with, `link.ts` reads and writes a link with settings (`product.md` has its names), `formats.ts` says what each format can do |
 | Icon | `icon/icon.svg` | The one drawing every icon is made from, the apps' too: a full square, since most systems cut its corners themselves. `site/icons.mjs` makes the site's sizes |
 | Texts | `site/src/text/` | One file per language, every word of the site but the maker's credit at the foot of the page. A `\n` in `result` starts a new line. Those in `unread/` aren't built, see `product.md` |
-| Tests | `tests/` | `journey.py` uses the site as people do in a real browser and checks each saved file against what was asked; `secure.py` does the same offline and for HEIC |
-| Comparisons | `bench/` | Encoders, at fixed file sizes |
+| Tests | `tests/` | `journey.py` uses the site as people do in a real browser and checks each saved file against what was asked; `secure.py` does the same offline and for HEIC, `background.py` for pictures without their background |
+| Models | `models/` | What finds out what stays without the background, for the site and the apps: how to get the files, which are in a release and not in Git, and how to make them again |
+| Comparisons | `bench/` | Encoders, at fixed file sizes. Models for backgrounds |
 
 ## From a photo to a file
 
@@ -20,7 +21,8 @@ One core in Rust decides everything about a picture. The website runs it as WebA
 3. The crop is read 256 rows at a time and scaled as it arrives, so a large photo is never in memory twice, unless the result has as many pixels. First a plain average by a whole number, then Lanczos.
 4. The core searches for the highest JPEG quality that fits: quickly without trellis first, then refined with it, up to 4 megapixels. A larger picture gets that only when nothing fits without it. If the best quality is still under the minimum, it fills up with an empty comment.
    Every other format is written by the browser or by a part (`write-as.ts`), and the worker searches for the quality (`search.ts`).
-5. The file is made from pixels alone, so nothing hidden can come along.
+5. Without its background, the scaled picture goes through one more step, see `background.md`.
+6. The file is made from pixels alone, so nothing hidden can come along.
 
 ## Decisions
 
@@ -52,6 +54,8 @@ mozjpeg-rs and jpegli are the baseline versions here; mozjpeg in C is progressiv
 | `write` | Saving GIF, TIFF, BMP or ICO, or a PNG with fewer colours | `gif`, `quantette`, `tiff`, `image`, `png` | 102 KB |
 | `avif` | Saving AVIF | libaom and libavif, compiled by jSquash | 849 KB |
 | `jxl-write` | Saving JPEG XL | libjxl, compiled by jSquash | 396 KB |
+| `cut` | Taking a background away, see `background.md` | ours, `onnxruntime-web` | 2.5 MB |
+| `cut-fine`, `cut-quick` | The model for it that someone chose | `models/` | 29 MB, 2.1 MB |
 
 Compared for writing, one thread, in Node on a desktop: seconds for 12 megapixels at quality 80, and mean SSIMULACRA2 of 3 photos of 1200 × 900 at 50 and 120 KB:
 
@@ -66,7 +70,7 @@ Compared for writing, one thread, in Node on a desktop: seconds for 12 megapixel
 
 libaom is larger but five times as fast, and a search for a file size writes the picture several times. jixel looks better and would suit an app, where 2 MB don't matter.
 
-**Static pages, almost no script, code when it's needed.** Held up, see below. No framework: the page's script is 9 KB.
+**Static pages, almost no script, code when it's needed.** Held up, see below. No framework: the page's script is 10 KB, without what's about backgrounds.
 
 **One frame, and one movement for all of it.** The crop's four sides, the picture and the dimmed part around are eight numbers, each with how far off it still is from where it belongs. All of them come closer in the same step, like a spring that doesn't swing, and a new wish only adds to what's still missing. So a change on the way there goes on from what's seen. Before, the frame and the picture each had CSS transitions of width, height and `transform`, which ran apart from each other, began anew with every click and were off for some changes: corners jumped by up to 468 pixels in one frame. `journey.py` follows the corners through every kind of change and fails on a jump. All that's seen of the frame moves by `transform` alone. On the Galaxy M30s that is 60 frames a second, also while the result of a 12-megapixel photo is being made; the longest single frame took 60 ms.
 
@@ -78,16 +82,16 @@ libaom is larger but five times as fast, and a search for a file size writes the
 
 ## Targets and measurements
 
-Download, compressed with Brotli at its strongest, and as Vercel sends it on 30 December 2026:
+Download, compressed with Brotli at its strongest, and as Vercel sent it on 30 December 2026. The start page's figure there is calculated, with Brotli's level 3, which gave exactly the bytes Vercel sent for the version before it could take a background away (19 KB):
 
 | | Target | Strongest | Vercel |
 |---|---|---|---|
-| Start page with its script | 20 KB | 15 KB | 19 KB |
-| Added when a photo is chosen | 150 KB | 127 KB | 155 KB |
+| Start page with its script | 20 KB | 18 KB | 21 KB |
+| Added when a photo is chosen | 150 KB | 128 KB | 155 KB |
 | Added for a HEIC, where the browser can't open it | 120 KB | 108 KB | 137 KB |
 | Saved for offline use during the first visit | 400 KB | 147 KB, 8 files | 179 KB |
 
-Vercel compresses less than it could, which puts two of them above their target there. Both are loaded once and saved. The other parts are in the table above.
+Vercel compresses less than it could, which puts three of them above their target there. All are loaded once and saved. The other parts are in the table above.
 
 The main job, from picking a 12-megapixel photo to the finished file, in seconds:
 
@@ -131,19 +135,21 @@ An iPhone 8 opens 48 megapixels and not 108; the page then says it can't open th
 | Chrome, Edge | 102 | `inert`, which locks results that no longer belong to what's asked for |
 | Firefox | 114 | Workers made of modules |
 
-These come from each browser's published support; the oldest one tested is Safari 16.7 on the iPhone 8. No code exists for old versions only, so they cost current ones nothing in download, speed or battery, and there is nothing large to report. Android 11 on the Galaxy M30s runs the current Chrome. Going below Safari 16.4 would mean doing the work on the page's own thread as well, a second way to maintain for good, so it's out.
+Taking a background away needs iOS 17 on iPhones and iPads, see `background.md`. The page says so where it can't. These come from each browser's published support; the oldest one tested is Safari 16.7 on the iPhone 8. No code exists for old versions only, so they cost current ones nothing in download, speed or battery, and there is nothing large to report. Android 11 on the Galaxy M30s runs the current Chrome. Going below Safari 16.4 would mean doing the work on the page's own thread as well, a second way to maintain for good, so it's out.
 
 ## Checking
 
 - `tools/run cargo test`: the core.
 - `npm run check` in `site/`, after a build: types, and the other languages against English.
-- `tests/journey.py` in every browser we can get, on real phones too; `tests/secure.py` for what needs HTTPS. Both say at the top how to run them.
+- `tests/journey.py` in every browser we can get, on real phones too; `tests/secure.py` for what needs HTTPS and `tests/background.py` for taking a background away. All say at the top how to run them.
 
 ## Publishing
 
 The site is a folder of files, `site/dist`, that any host can serve. Ours is Vercel, with `site/vercel.json`. After a build, from `site/`: `npx vercel deploy --prod`. Vercel only gets the finished files, as its build machines have no Rust.
 
 The pages carry their own Content-Security-Policy, which allows connections to the site alone. The worker, where the pictures are, doesn't inherit it, so the host sends one with every script.
+
+Two more headers, `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`, allow more than one thread, without which taking a background away takes two to four times as long. They forbid the page to load anything from elsewhere, which it doesn't.
 
 A host has to redirect plain HTTP to HTTPS, and addresses without their last slash to those with it. Files under `/_astro/` have a hash of their content in their name, so browsers may keep them for a year. Vercel's own addresses ask search engines to stay away, so that only the real one is found. `robots.txt` leads them to the sitemap, which the build makes from the pages.
 

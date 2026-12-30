@@ -2,6 +2,7 @@
 //! exactly, and tell what a file says about its owner. Decoding is the platform's job, so pictures
 //! come in as rows of RGBA pixels.
 
+mod background;
 mod fill;
 mod heic;
 mod hidden;
@@ -9,6 +10,7 @@ mod jpeg;
 mod png;
 mod scale;
 
+pub use background::{Cutout, Mask, Part, Stroke};
 pub use fill::fill;
 pub use heic::{Heic, Tile, read_heic};
 pub use hidden::{Hidden, read_hidden};

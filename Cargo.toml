@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["codecs", "core", "wasm", "wasm-heic", "wasm-tiff", "wasm-webp", "wasm-write"]
+members = ["codecs", "core", "wasm", "wasm-cut", "wasm-heic", "wasm-tiff", "wasm-webp", "wasm-write"]
 exclude = ["bench/encoders"]
 
 [workspace.package]

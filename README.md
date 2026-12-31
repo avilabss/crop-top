@@ -13,6 +13,7 @@ Crop, resize and shrink pictures, right in your browser. Need 200 × 230 pixels,
 - **Resize** in pixels, millimetres, centimetres or inches.
 - **Meet a file size,** in KB or MB, under a number, over one, or between two, with the best quality that fits.
 - **Convert** between JPEG, PNG, WebP, AVIF, GIF, TIFF, JPEG XL, BMP and ICO, and from SVG and iPhone photos (HEIC).
+- **Take the background away,** or put a colour behind, also on your own device.
 - **See what a photo gives away,** such as where it was taken. The saved file doesn't.
 - **Several pictures** at once, and without a connection after the first visit.
 
@@ -38,7 +39,7 @@ tools/run sh -c "cd site && npm ci && npm run build && npm run preview"
 
 The first time takes some minutes and says nothing while it gets the tools. Then open `http://localhost:4321`. `tools/run cargo test` tests the core.
 
-It's a core in Rust, compiled to WebAssembly, and static pages with a few KB of script. The start page is about 19 KB, and a photo of 12 megapixels takes about a second on a phone from 2019.
+It's a core in Rust, compiled to WebAssembly, and static pages with a few KB of script. The start page is about 21 KB, and a photo of 12 megapixels takes about a second on a phone from 2019.
 
 - [What it is, and what it leaves out](docs/product.md)
 - [How it's built, and what was measured](docs/architecture.md)

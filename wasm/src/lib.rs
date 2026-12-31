@@ -27,6 +27,11 @@ pub struct Picture(core::Picture);
 
 #[wasm_bindgen]
 impl Picture {
+    #[wasm_bindgen(constructor)]
+    pub fn new(rgba: Vec<u8>, width: u32, height: u32) -> Self {
+        Self(core::Picture { width, height, rgba })
+    }
+
     pub fn rgba(self) -> Vec<u8> {
         self.0.rgba
     }

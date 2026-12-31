@@ -4,12 +4,12 @@ import { createServer } from 'node:http';
 import { createServer as createSecure } from 'node:https';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
-import { brotliCompressSync } from 'node:zlib';
+import { brotliCompressSync, constants } from 'node:zlib';
 
 const [port, pictures, key, cert] = process.argv.slice(2);
 const site = new URL('../site/dist', import.meta.url).pathname;
 const types = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
   '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
   '.avif': 'image/avif', '.heic': 'image/heic', '.ico': 'image/x-icon',
   '.tif': 'image/tiff', '.jxl': 'image/jxl', '.gif': 'image/gif', '.bmp': 'image/bmp', '.webmanifest': 'application/manifest+json',
@@ -48,10 +48,15 @@ function handle(request, response) {
     // Read each time, because a build while this runs gives them new names.
     if (updated === 'renamed' && /html|javascript/.test(type)) body = readdirSync(join(site, '_astro')).reduce((all, name) => all.replaceAll(name, `newer-${name}`), body.toString());
     // The browsers here all take Brotli over HTTPS, and some of them only gzip over HTTP.
-    const headers = { 'content-type': type, 'cache-control': 'no-cache' };
-    if (!type.startsWith('image/') && /\bbr\b/.test(request.headers['accept-encoding'] ?? '')) {
+    const headers = {
+      'content-type': type, 'cache-control': 'no-cache',
+      'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp',
+    };
+    if (!type.startsWith('image/') && type !== 'application/octet-stream' && /\bbr\b/.test(request.headers['accept-encoding'] ?? '')) {
       const id = file + statSync(file).mtimeMs + updated;
-      if (!compressed.has(id)) compressed.set(id, brotliCompressSync(body));
+      // At its strongest, the 15 MB that take a background away would hold up everyone else for half a minute.
+      const params = { [constants.BROTLI_PARAM_QUALITY]: body.length > 5e6 ? 5 : 11 };
+      if (!compressed.has(id)) compressed.set(id, brotliCompressSync(body, { params }));
       body = compressed.get(id);
       headers['content-encoding'] = 'br';
     }

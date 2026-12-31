@@ -1,7 +1,7 @@
 /** The settings in a link, after its #, which browsers never send to a server. The names, the values
  *  and what a missing one means are a promise to every link already shared: `docs/product.md`.
  *  Unit and resolution come first because the largest width and height depend on them. */
-const SETTINGS = ['unit', 'dpi', 'width', 'height', 'max', 'min', 'shape', 'format'];
+const SETTINGS = ['unit', 'dpi', 'width', 'height', 'max', 'min', 'shape', 'format', 'background'];
 
 type Field = HTMLInputElement | HTMLSelectElement;
 

@@ -154,6 +154,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "crop-top-wasm-cut"
+version = "0.1.0"
+dependencies = [
+ "crop-top-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "crop-top-wasm-heic"
 version = "1.0.0"
 dependencies = [

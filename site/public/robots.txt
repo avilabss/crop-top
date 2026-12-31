@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://croptop.avilabs.net/sitemap-index.xml

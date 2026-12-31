@@ -1,0 +1,12 @@
+[package]
+name = "crop-top-wasm-tiff"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+crop-top-codecs = { path = "../codecs", features = ["tiff-read"] }
+wasm-bindgen = "0.2"

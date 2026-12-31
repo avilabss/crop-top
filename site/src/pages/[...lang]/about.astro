@@ -1,0 +1,20 @@
+---
+import { inEveryLanguage } from '../../content';
+import Page from '../../layouts/Page.astro';
+
+export const getStaticPaths = () => inEveryLanguage;
+const { lang } = Astro.props;
+const { t } = lang;
+---
+<Page lang={lang} title={`${t.aboutName} · ${t.title}`} about={t.intro}>
+  <div class="text">
+    <h1>{t.aboutName}</h1>
+    {t.about.map((p) => <p>{p}</p>)}
+    <h2>{t.privacyName}</h2>
+    {t.privacy.map((p) => <p>{p}</p>)}
+    <h2>{t.openName}</h2>
+    <p>{t.open}</p>
+    <p><a href="https://github.com/avilabss/crop-top">{t.source}</a> · <a href="/licences.txt">{t.licences}</a></p>
+    <p><a href={lang.to('/')}>{t.home}</a></p>
+  </div>
+</Page>

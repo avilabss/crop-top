@@ -1,0 +1,5 @@
+# Only the finished site goes to the host.
+*
+!dist
+!dist/**
+!vercel.json

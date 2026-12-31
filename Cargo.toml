@@ -1,0 +1,14 @@
+[workspace]
+resolver = "3"
+members = ["codecs", "core", "wasm", "wasm-heic", "wasm-tiff", "wasm-webp", "wasm-write"]
+exclude = ["bench/encoders"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

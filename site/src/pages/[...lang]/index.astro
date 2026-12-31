@@ -1,0 +1,21 @@
+---
+import Workbench from '../../components/Workbench.astro';
+import { inEveryLanguage } from '../../content';
+import Page from '../../layouts/Page.astro';
+
+export const getStaticPaths = () => inEveryLanguage;
+const { lang } = Astro.props;
+const { t } = lang;
+// These words do what they say when the page opens (`site.css`). A comma stays with its word, or a line could end
+// before it.
+const does = Object.entries(t.taglineDoes);
+const parts = t.tagline.split(new RegExp(`((?:${does.map(([, word]) => word).join('|')}),?)`));
+const kind = (part: string) => does.find(([, word]) => part.startsWith(word))?.[0];
+---
+<Page lang={lang} title={`${t.tagline} · ${t.title}`} about={t.intro}>
+  <div class="intro">
+    <h1>{parts.map((part, i) => (i % 2 ? <span class={kind(part)}>{part}</span> : part))}</h1>
+    <p>{t.intro}</p>
+  </div>
+  <Workbench t={t} />
+</Page>

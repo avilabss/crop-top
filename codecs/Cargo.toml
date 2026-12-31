@@ -1,0 +1,28 @@
+[package]
+name = "crop-top-codecs"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Each file of the website takes only what it needs.
+bmp = ["dep:image", "image/bmp"]
+gif = ["dep:gif", "dep:quantette"]
+ico = ["dep:image", "image/ico"]
+png-colours = ["dep:png", "dep:quantette"]
+tiff-read = ["dep:moxcms", "dep:tiff", "tiff/deflate", "tiff/fax", "tiff/jpeg"]
+tiff-write = ["dep:tiff"]
+
+[dependencies]
+crop-top-core = { path = "../core" }
+gif = { version = "0.14", default-features = false, features = ["std"], optional = true }
+image = { version = "0.25", default-features = false, optional = true }
+moxcms = { version = "0.8", optional = true }
+png = { version = "0.18", optional = true }
+quantette = { version = "0.6", default-features = false, optional = true }
+thiserror = "2"
+tiff = { version = "0.11", default-features = false, features = ["lzw"], optional = true }
+
+[dev-dependencies]
+crop-top-codecs = { path = ".", features = ["bmp", "gif", "ico", "png-colours", "tiff-read", "tiff-write"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "png", "tiff"] }

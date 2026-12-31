@@ -1,0 +1,129 @@
+---
+import type { Language } from '../content';
+import { type Format, FORMATS } from '../scripts/formats';
+import type { Setup } from '../scripts/workbench';
+import Icon from './Icon.astro';
+
+interface Props { t: Language['t'] }
+const { t } = Astro.props;
+const setup: Setup = {
+  words: Object.fromEntries((['working', 'save', 'saveAs', 'share', 'look', 'result', 'meets', 'atMost', 'atLeast', 'padded', 'clean', 'hiddenPlace', 'hiddenTaken',
+    'hiddenCamera', 'hiddenGone', 'enlarged', 'tooSmall', 'tooSmallOther', 'tooLong', 'fewerColours', 'iconSizes', 'noResolution', 'cantRead', 'cantReadHeic', 'cantLoad', 'noisy', 'failed',
+    'framePlace', 'tooClose', 'tooLarge', 'linkCopied', 'linkInAddress', 'linkPartly', 'auto'] as const).map((k) => [k, t[k]])),
+};
+// Width to height. Upright ones first, which is how phones are held. Links name them, so none may go.
+const shapes = [[1, 1], [4, 5], [5, 7], [3, 4], [2, 3], [35, 45], [9, 16], [4, 3], [3, 2], [16, 9]];
+const formats: [string, Format][] = Object.entries(FORMATS);
+const [front, more] = [true, false].map((wanted) => formats.filter(([, { front }]) => front === wanted));
+// Which sides each grip of the frame moves. The edges come first, so that the corners lie above them.
+const grips = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+---
+<div class="workbench" data-state="empty">
+  <script type="application/json" set:html={JSON.stringify(setup).replaceAll('<', '\\u003c')} />
+  <noscript><p class="warn">{t.jsNeeded}</p></noscript>
+  <form>
+    <div class="left">
+      <div class="stage">
+        <label class="pick">
+          <input type="file" accept="image/*" multiple />
+          <b><Icon name="picture" />{t.choosePictures}</b>
+          <span class="drop">{t.dropHere}</span>
+        </label>
+        {/* For a screen reader a slider with two directions, which is also how it lets the arrow keys through.
+            Without a picture its corners are only there to be seen. frame.ts puts all parts in their places. */}
+        <div class="frame" inert tabindex="0" role="slider" aria-label={t.frameName} aria-describedby="how keys"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <canvas></canvas>
+          {['shade', 'line', 'third'].map((kind) => [0, 1, 2, 3].map(() => <span class={kind}></span>))}
+          {grips.map(([x, y]) => <i data-x={x} data-y={y}></i>)}
+        </div>
+      </div>
+      <p class="status" role="status"></p>
+      <div class="controls">
+        {/* Beyond 8 times a phone's photo gets too coarse. */}
+        <label class="zoom"><Icon name="zoom" /><span class="unseen">{t.zoom}</span><input name="zoom" type="range" min="1" max="8" step="0.01" value="1" /></label>
+        <button name="turn" type="button"><Icon name="turn" />{t.turn}</button>
+        <button name="other" type="button"><Icon name="picture" />{t.other}</button>
+        <p class="soft" id="how">{t.frame}</p>
+        <span id="keys" hidden>{t.frameKeys}</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="settings">
+        <p class="warn partly" role="status"></p>
+        <fieldset class="shape">
+          <legend>{t.shape}</legend>
+          <div class="chips" data-for="shape">
+            <button type="button" data-value=""><i class="any"></i>{t.shapeOriginal}</button>
+            {shapes.map(([w, h]) => (
+              <button type="button" data-value={`${w}x${h}`}><i style={`aspect-ratio: ${w}/${h}; ${w > h ? 'width' : 'height'}: 1.4rem`}></i>{w}{' × '}{h}</button>
+            ))}
+          </div>
+          {/* The value behind the buttons. A list, because that is what a link and the browser's own memory fill in. */}
+          <select name="shape" hidden>
+            <option value=""></option>
+            {shapes.map(([w, h]) => <option value={`${w}x${h}`}></option>)}
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>{t.size}</legend>
+          <div class="row">
+            <label><span>{t.width}</span><input name="width" type="number" inputmode="decimal" min="1" placeholder={t.auto} /></label>
+            <span class="between">×</span>
+            <label><span>{t.height}</span><input name="height" type="number" inputmode="decimal" min="1" placeholder={t.auto} /></label>
+            <label class="unit"><span>{t.unit}</span>
+              <select name="unit">
+                <option value="px">{t.px}</option>
+                <option value="mm">mm</option>
+                <option value="cm">cm</option>
+                <option value="in">{t.inches}</option>
+              </select>
+            </label>
+          </div>
+          {/* 300 is what printers are commonly set to. The maximum only catches slips of the finger. */}
+          <details class="dpi">
+            <summary>{t.print}</summary>
+            <label><span>{t.resolution}</span><input name="dpi" type="number" inputmode="numeric" min="1" max="2400" value="300" /></label>
+          </details>
+        </fieldset>
+        <fieldset>
+          <legend>{t.fileSize}</legend>
+          <div class="row">
+            <label><span>{t.min}</span><input name="min" type="number" inputmode="decimal" placeholder={t.any} /></label>
+            <span class="between">–</span>
+            <label><span>{t.max}</span><input name="max" type="number" inputmode="decimal" placeholder={t.any} /></label>
+            <label class="unit"><span>{t.unit}</span>
+              <select name="fileUnit">
+                <option value="kb">KB</option>
+                <option value="mb">MB</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{t.format}</legend>
+          <div class="chips even" data-for="format">
+            {front.map(([value, { label }]) => <button type="button" data-value={value}>{label}</button>)}
+          </div>
+          <details>
+            <summary>{t.moreFormats}</summary>
+            <div class="chips even" data-for="format">
+              {more.map(([value, { label }]) => <button type="button" data-value={value}>{label}</button>)}
+            </div>
+          </details>
+          <select name="format" hidden>
+            {formats.map(([value]) => <option value={value}></option>)}
+          </select>
+        </fieldset>
+        <p class="link"><button name="link" type="button"><Icon name="link" />{t.copyLink}</button> <span class="soft" role="status"></span></p>
+      </div>
+      <ul class="results" aria-live="polite"></ul>
+    </div>
+  </form>
+  <template><Icon name="share" /><Icon name="check" /></template>
+  <dialog class="large" aria-label={t.look}><form method="dialog"><button aria-label={t.close}><img alt="" /></button></form></dialog>
+</div>
+<script>
+  import { start } from '../scripts/workbench';
+  start(document.querySelector<HTMLElement>('.workbench')!);
+</script>

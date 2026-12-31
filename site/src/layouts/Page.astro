@@ -1,0 +1,60 @@
+---
+import '../styles/site.css';
+import { languages, type Language } from '../content';
+
+interface Props { lang: Language; title: string; about: string }
+const { lang, title, about } = Astro.props;
+const { t } = lang;
+const path = lang.code === 'en' ? Astro.url.pathname : Astro.url.pathname.slice(lang.code.length + 1);
+---
+<!doctype html>
+<html lang={lang.code}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={about} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {/* What a chat or a social network shows for a link to this page. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={about} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL('/preview.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {/* The size keeps Chrome from taking this one, which is for browsers that can't read the SVG. */}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    {/* The page's own colours, so that the browser's bars go on where the page ends. */}
+    <meta name="theme-color" content="#fff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1c20" media="(prefers-color-scheme: dark)" />
+    {/* No request may leave this site: the promise that pictures stay on the device, kept by the browser. */}
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob:; manifest-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'" />
+  </head>
+  <body>
+    <header>
+      <a class="name" href={lang.to('/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15" /><path d="M2 7h15v15" /></svg>{t.title}</a>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <div>
+        <a href={lang.to('/about/')}>{t.aboutName}</a>
+        <a href="https://github.com/avilabss/crop-top" target="_blank" rel="noopener">{t.source}</a>
+        {languages.length > 1 && (
+          <nav aria-label={t.languages}>
+            {languages.map((l) => <a href={l.to(path)} hreflang={l.code} lang={l.code} aria-current={l === lang ? 'true' : undefined}>{l.name}</a>)}
+          </nav>
+        )}
+      </div>
+      <a class="maker" href="https://avilabs.net" target="_blank" rel="noopener">with <svg viewBox="0 0 24 24" role="img" aria-label="love"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z" /></svg> by avilabs</a>
+    </footer>
+    <script>
+      if ('serviceWorker' in navigator) {
+        // After the page is ready, so that it never slows the first visit down.
+        addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+      }
+    </script>
+  </body>
+</html>

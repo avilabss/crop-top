@@ -1,0 +1,22 @@
+{
+  "name": "crop-top-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "sh ../wasm/build.sh",
+    "check": "astro check && node --test",
+    "build": "npm run wasm && astro build && node icons.mjs && node licences.mjs && node offline.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jxl": "^1.3.0",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "binaryen": "^125.0.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.0"
+  }
+}

@@ -1,0 +1,220 @@
+/* Magenta is the ink of a printer's crop marks. It fills the stage until there is a picture; then
+   everything around that is grey, or the picture's own colours would look different from what they are. */
+/* --high is the stage's height. It leaves room for what has to be seen with it: on a phone the shapes and the
+   bar with Save, on a computer the header, the words about the site and the controls. */
+:root {
+  color-scheme: light dark;
+  --page: #fff; --text: #17181c; --soft: #5b5f69; --line: #d3d5db; --field: #fff; --stage: #e6e7ea;
+  --ink: #cf0063; --on-ink: #fff; --accent: #cf0063; --warn: #8f4300;
+  --dim: #e6e7eabf; --high: clamp(17rem, 44vh, 30rem);
+  font: 100%/1.5 system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1b1c20; --text: #f2f3f5; --soft: #a9adb8; --line: #43464f; --field: #26282d; --stage: #101114; --dim: #101114bf;
+    --accent: #ff74b0; --warn: #ffb574;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body { margin: 0 auto; max-width: 84rem; padding: 0 1rem 1.5rem; background: var(--page); color: var(--text); }
+a { color: inherit; text-underline-offset: .2em; }
+svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.soft, footer { color: var(--soft); font-size: .875rem; }
+.warn { color: var(--warn); }
+
+/* 2.75rem, here and below, is 44 pixels: the smallest height Apple advises for something to tap. */
+header a, footer a { display: inline-flex; align-items: center; gap: .4em; min-height: 2.75rem; }
+.name { font-weight: 800; letter-spacing: -.02em; text-decoration: none; }
+.name svg { color: var(--accent); stroke-width: 3; stroke-linecap: butt; stroke-linejoin: miter; overflow: visible; }
+/* The two angles of the logo close as the frame does. */
+.name path { transition: transform .2s; }
+@media (hover: hover) {
+  .name:hover path:first-child { transform: translate(2px, -2px); }
+  .name:hover path:last-child { transform: translate(-2px, 2px); }
+}
+h1 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1.05; letter-spacing: -.035em; font-weight: 800; margin: .75rem 0 .5rem; text-wrap: balance; }
+/* When the page opens, three words do what they say, once: a frame closes around one, one changes its width, one
+   shrinks. None gets larger, or it would touch the next. */
+h1 span { display: inline-block; position: relative; transform-origin: 0 80%; }
+h1 .crop::before { content: ''; position: absolute; inset: -.05em -.12em -.1em; border: .07em solid var(--accent); opacity: 0; animation: crop 1s .2s; }
+h1 .resize { animation: resize .5s .7s; }
+h1 .shrink { animation: shrink .5s 1.1s; }
+@keyframes crop { from { transform: scale(1.35, 1.6); } 25% { opacity: 1; } 45%, 75% { transform: none; opacity: 1; } }
+@keyframes resize { 40% { transform: scaleX(.78); } }
+@keyframes shrink { 45% { transform: scale(.8); } }
+h2 { font-size: 1.25rem; margin: 2rem 0 0; }
+.intro p { margin: 0 0 1.25rem; max-width: 44rem; color: var(--soft); }
+.busy .intro { display: none; }
+/* About 80 characters to a line. */
+.text { max-width: 42rem; }
+footer { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-top: 2.5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+footer div { display: grid; justify-items: start; }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+footer a { text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+.maker { font-weight: 600; }
+.maker svg { width: 1.1em; height: 1.1em; fill: var(--accent); stroke: none; animation: beat 2s 30; } /* a minute, for a page left open */
+/* Only a transform, which browsers animate without laying out or painting anything. */
+@keyframes beat { 0%, 30%, 100% { transform: none; } 10% { transform: scale(1.2); } 20% { transform: scale(1.05); } }
+
+input, select, button { font: inherit; color: inherit; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--field); cursor: pointer; }
+input[type=number], select { width: 100%; height: 2.75rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--field); font-variant-numeric: tabular-nums; }
+input::placeholder { color: var(--soft); opacity: 1; }
+/* The arrows for one more or one less leave no room for the number. */
+input[type=number] { appearance: textfield; }
+input::-webkit-inner-spin-button { display: none; }
+input:invalid { border-color: var(--warn); outline-color: var(--warn); }
+button, .save, .pick b { transition: transform .1s; }
+:is(button, .save):active, .pick:active b { transform: scale(.96); }
+@media (hover: hover) { button:hover { border-color: var(--soft); } }
+
+.workbench > form, .left, .right { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.stage { position: relative; height: var(--high); overflow: hidden; border-radius: .75rem; background: var(--stage); color: var(--on-ink); }
+.stage::before { content: ''; position: absolute; inset: 0; background: var(--ink); transition: opacity .25s; }
+[data-state=one] .stage::before { opacity: 0; }
+[data-state=many] .stage, [data-state=one] .pick, [data-state=empty] .controls,
+[data-state=many] :is(.zoom, [name=turn], #how) { display: none; }
+
+.pick { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; cursor: pointer; }
+.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick b { display: inline-flex; align-items: center; gap: .6rem; padding: .8rem 1.4rem; border-radius: .6rem; background: #fff; color: #17181c; font-size: 1.125rem; }
+.pick:focus-within b { outline: 3px solid #fff; outline-offset: 4px; }
+/* Nothing to drop with a finger. */
+@media (pointer: coarse) { .drop { display: none; } }
+
+/* frame.ts puts every part of the frame in its place by `transform` alone, from the stage's upper left corner. What it
+   stretches is 100 pixels long. The canvas takes the hand, so that a finger beside it can still scroll the page. */
+.frame { position: absolute; inset: 0; pointer-events: none; }
+.frame > * { position: absolute; left: 0; top: 0; }
+.frame > :not([style]), [data-state=empty] .frame > :not(i) { opacity: 0; }
+.frame :is(canvas, i) { pointer-events: auto; touch-action: none; cursor: move; }
+.shade, .line, .third { width: 100px; height: 100px; transform-origin: 0 0; transition: opacity .2s; }
+/* What gets cut off. */
+.shade { background: var(--dim); }
+.line { background: #fff; }
+/* These help to place a picture, while a hand moves it. */
+.third { background: #fff9; opacity: 0; }
+.moving .third { opacity: 1; }
+:is(.line, .third):nth-of-type(4n+1), :is(.line, .third):nth-of-type(4n+2) { height: 1px; }
+:is(.line, .third):nth-of-type(4n+3), :is(.line, .third):nth-of-type(4n) { width: 1px; }
+.frame:focus-visible { outline: none; }
+.frame:focus-visible .line { background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* Each grip is 44 pixels to the finger, half of it outside, and shows only its mark. */
+.frame i { width: 2.75rem; height: 2.75rem; transition: opacity .2s; }
+/* The marks change colour along with the stage, or they'd be the same as it for a moment. */
+.frame i::before { content: ''; position: absolute; border: 0 solid var(--accent); transition: border-color .25s; }
+[data-state=empty] .frame i::before { border-color: var(--on-ink); }
+.frame i[data-x="0"] { cursor: ns-resize; }
+.frame i[data-y="0"] { cursor: ew-resize; }
+:is(.frame:not(.free), [data-state=empty] .frame) i:is([data-x="0"], [data-y="0"]) { opacity: 0; pointer-events: none; }
+.frame i[data-x="0"]::before { left: 50%; top: 50%; width: 1.5rem; margin: -2px -.75rem; border-top-width: 4px; }
+.frame i[data-y="0"]::before { left: 50%; top: 50%; height: 1.5rem; margin: -.75rem -2px; border-left-width: 4px; }
+.frame i:is([data-x="-1"][data-y="-1"], [data-x="1"][data-y="1"]) { cursor: nwse-resize; }
+.frame i:is([data-x="1"][data-y="-1"], [data-x="-1"][data-y="1"]) { cursor: nesw-resize; }
+.frame i:not([data-x="0"], [data-y="0"])::before { width: 1.5rem; height: 1.5rem; }
+.frame i[data-x="-1"]:not([data-y="0"])::before { left: calc(50% - 4px); border-left-width: 4px; }
+.frame i[data-x="1"]:not([data-y="0"])::before { right: calc(50% - 4px); border-right-width: 4px; }
+.frame i[data-y="-1"]:not([data-x="0"])::before { top: calc(50% - 4px); border-top-width: 4px; }
+.frame i[data-y="1"]:not([data-x="0"])::before { bottom: calc(50% - 4px); border-bottom-width: 4px; }
+
+
+.left { position: relative; }
+/* Just inside the stage's lower edge. */
+.status { position: absolute; left: 50%; top: calc(var(--high) - 2.75rem); z-index: 2; margin: 0; transform: translateX(-50%); padding: .25rem .8rem; border-radius: 9rem; background: #17181c; color: #fff; font-size: .875rem; }
+[data-state=many] .status { position: static; transform: none; justify-self: start; }
+/* While it works, a small frame closes and opens. */
+.status:not(:empty)::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .6em; border: 2px solid; animation: work .7s ease-in-out infinite alternate; }
+@keyframes work { to { transform: scale(.55); } }
+/* Still there for screen readers, which announce only changes in what they already know. */
+.workbench [role=status]:empty { position: absolute; padding: 0; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.controls .zoom { flex: 1 1 10rem; display: flex; align-items: center; gap: .6rem; }
+.zoom input { flex: 1; min-width: 0; height: 2.75rem; margin: 0; accent-color: var(--accent); }
+.controls p { flex-basis: 100%; margin: 0; }
+
+.settings { display: grid; gap: 1.1rem; align-content: start; min-width: 0; }
+.settings p { margin: 0; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: .3rem; font-weight: 700; }
+.row { display: flex; align-items: end; gap: .5rem; }
+.row label { flex: 1 1 0; min-width: 0; }
+.row label.unit { flex-grow: 1.25; }
+.settings label span { display: block; color: var(--soft); font-size: .8125rem; }
+.between { line-height: 2.75rem; color: var(--soft); }
+details { margin-top: .4rem; }
+summary { min-height: 2rem; line-height: 2rem; color: var(--soft); font-size: .875rem; cursor: pointer; }
+details label { display: block; max-width: 10rem; }
+
+.chips { position: relative; display: flex; gap: .4rem; }
+.chips button { flex: none; white-space: nowrap; }
+.chips button { position: relative; }
+.chips button[aria-pressed=true] { color: var(--accent); font-weight: 600; }
+/* It slides from one button to the next, above those between them. */
+.ring { position: absolute; z-index: 1; inset: -1px; border: 2px solid var(--accent); border-radius: .5rem; pointer-events: none; }
+.chips.even { display: grid; grid-template-columns: repeat(3, 1fr); }
+.shape .chips button { flex-direction: column; justify-content: end; gap: .25rem; min-width: 4.25rem; height: 4rem; padding: .4rem; font-size: .8125rem; }
+.shape i { display: block; margin: auto; border: 2px solid; border-radius: 2px; }
+.shape i.any { width: 1.4rem; height: 1.4rem; border-style: dashed; }
+
+.link span { display: block; margin-top: .3rem; }
+.link button { min-height: 2rem; padding: 0; border: 0; background: none; color: var(--soft); font-size: .875rem; }
+.link button:hover { color: inherit; }
+
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; min-width: 0; }
+.results[inert] :is(.bar > *, li > p) { opacity: .55; } /* not the bar, which lies over the page on a phone */
+.results li { display: grid; gap: .4rem; align-content: start; min-width: 0; }
+.results p { margin: 0; overflow-wrap: anywhere; }
+.bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 .6rem; }
+.look { grid-area: 1 / 1 / 4 / 2; width: 3.75rem; height: 3.75rem; padding: 0; overflow: hidden; background: var(--stage); }
+.look img { max-width: 100%; max-height: 100%; }
+.look img, dialog img { background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0/16px 16px; }
+.bar p { grid-column: 2; font-variant-numeric: tabular-nums; line-height: 1.35; white-space: pre-line; }
+.bar .warn { grid-column: 1 / -1; padding-top: .3rem; font-size: .875rem; }
+.file, .facts { font-weight: 600; }
+.facts + .meets, .file + .facts { font-weight: 400; }
+.meets { color: var(--soft); font-size: .875rem; }
+.share { grid-area: 1 / 3 / 4 / 4; width: 3rem; height: 3rem; padding: 0; }
+.save { grid-area: 1 / 4 / 4 / 5; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .5rem 1.4rem; border-radius: .6rem; background: var(--ink); color: var(--on-ink); font-weight: 700; text-decoration: none; }
+/* In the room beside the word, which stays where it is. */
+.save { position: relative; }
+.save svg { position: absolute; left: .25rem; width: 1rem; height: 1rem; stroke-width: 3; animation: check .3s ease-out; }
+@keyframes check { from { transform: scale(.2); opacity: 0; } }
+
+dialog { max-width: none; max-height: none; padding: 0; border: 0; background: none; }
+dialog::backdrop { background: #000c; }
+dialog button:focus-visible { outline: none; }
+dialog button { padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-out; }
+/* As many pixels as it has, unless the screen is smaller. */
+dialog img { display: block; max-width: 94vw; max-height: 94vh; }
+
+/* On a phone the result of one picture stays under the thumb. */
+@media (max-width: 55.99rem) {
+  .controls .zoom { flex-basis: 100%; }
+  .controls button { flex: 1; }
+  .chips:not(.even) { overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; }
+  [data-state=one] .bar { position: fixed; inset: auto 0 0; z-index: 3; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--page); border-top: 1px solid var(--line); }
+  /* The bar's height with a warning of two lines in it. */
+  .busy body { padding-bottom: 9rem; }
+}
+/* What a phone's screen shows while the browser's own bars are there. */
+@supports (height: 1svh) { :root { --high: clamp(17rem, 44svh, 30rem); } }
+/* From here the stage is clearly wider than the 22rem of settings beside it. */
+@media (min-width: 56rem) {
+  :root { --high: clamp(24rem, 100vh - 17rem, 46rem); }
+  .busy { --high: clamp(24rem, 100vh - 10.5rem, 56rem); }
+  .workbench > form { grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem; }
+  .right { display: flex; flex-direction: column; gap: .5rem; }
+  /* Save stays in sight on a low screen. A grid would hold it in its own row. */
+  [data-state=one] .results { position: sticky; bottom: 0; padding-block: .5rem; background: var(--page); }
+  .settings { gap: .8rem; }
+  [data-state=many] .results { grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 1.5rem 2rem; }
+  .shape .chips { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .shape .chips button { min-width: 0; height: 3.25rem; gap: 0; padding: .2rem; }
+  .shape i { scale: .8; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

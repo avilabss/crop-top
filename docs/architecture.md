@@ -145,6 +145,6 @@ The site is a folder of files, `site/dist`, that any host can serve. Ours is Ver
 
 The pages carry their own Content-Security-Policy, which allows connections to the site alone. The worker, where the pictures are, doesn't inherit it, so the host sends one with every script.
 
-A host has to redirect plain HTTP to HTTPS, and addresses without their last slash to those with it. Files under `/_astro/` have a hash of their content in their name, so browsers may keep them for a year. Vercel's own addresses ask search engines to stay away, so that only the real one is found.
+A host has to redirect plain HTTP to HTTPS, and addresses without their last slash to those with it. Files under `/_astro/` have a hash of their content in their name, so browsers may keep them for a year. Vercel's own addresses ask search engines to stay away, so that only the real one is found. `robots.txt` leads them to the sitemap, which the build makes from the pages.
 
 `licences.mjs` writes the notices of the libraries inside to `/licences.txt`, which has to be published along.

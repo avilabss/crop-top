@@ -17,11 +17,14 @@ const path = lang.code === 'en' ? Astro.url.pathname : Astro.url.pathname.slice(
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     {/* What a chat or a social network shows for a link to this page. */}
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={t.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={about} />
     <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
     <meta property="og:image" content={new URL('/preview.png', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
+    {/* The name a search engine shows for the site. It reads this from the start page only. */}
+    {Astro.url.pathname === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: t.title, url: Astro.site })} />}
     {/* The size keeps Chrome from taking this one, which is for browsers that can't read the SVG. */}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />

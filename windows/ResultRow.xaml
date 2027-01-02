@@ -1,0 +1,36 @@
+<UserControl x:Class="Desktop.ResultRow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="8">
+        <Grid x:Name="Done" ColumnSpacing="12" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <!-- It opens the picture, and can be dragged into another program -->
+            <Button x:Name="LookButton" Padding="0" Width="60" Height="60" PointerMoved="DragAway" DragStarting="DragOut" Click="LookAt" VerticalAlignment="Top">
+                <Image x:Name="Thumbnail" Stretch="Uniform" />
+            </Button>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="FileName" Style="{StaticResource Small}" Visibility="Collapsed" />
+                <TextBlock x:Name="Facts" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="Meets" Style="{StaticResource Small}" Visibility="Collapsed" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+                <Button x:Name="SaveButton" HorizontalAlignment="Stretch" MinWidth="96" Click="SaveIt" />
+                <Grid ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ShareButton" HorizontalAlignment="Stretch" Click="ShareIt">
+                        <FontIcon Glyph="&#xE72D;" FontSize="16" />
+                    </Button>
+                    <Button x:Name="CopyButton" Grid.Column="1" HorizontalAlignment="Stretch" Click="CopyIt">
+                        <FontIcon Glyph="&#xE8C8;" FontSize="16" />
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Grid>
+        <StackPanel x:Name="Remarks" Spacing="4" />
+    </StackPanel>
+</UserControl>

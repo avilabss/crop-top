@@ -1,0 +1,23 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = ["resvg-py", "pillow"]
+# ///
+"""Draws windows/icon.ico and icon.png from icon/icon.svg, which only has to be done again when that changes: tools/icon-windows"""
+
+import io
+from pathlib import Path
+
+import resvg_py
+from PIL import Image
+
+root = Path(__file__).parent.parent
+square = (root / "icon/icon.svg").read_text()
+# Windows shows an icon as it is, so the corners are rounded here, as `site/icons.mjs` does for the website. The drawing is 32 wide.
+rounded = square.replace("<rect ", '<rect rx="7" ')
+assert rounded != square, "icon/icon.svg is no longer drawn as this script expects"
+# What the taskbar, the title bar and Explorer ask for at 100 to 400 %.
+sizes = [16, 20, 24, 32, 40, 48, 64, 96, 256]
+drawn = [Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=rounded, width=s, height=s)))) for s in sizes]
+drawn[-1].save(root / "windows/icon.ico", sizes=[(s, s) for s in sizes], append_images=drawn[:-1])
+# For the title bar, 16 wide at 100 to 400 %: of an .ico, WinUI takes the smallest at any scale.
+drawn[sizes.index(64)].save(root / "windows/icon.png")

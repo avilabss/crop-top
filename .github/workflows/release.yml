@@ -28,6 +28,7 @@ jobs:
     needs: version
     if: ${{ !failure() && !cancelled() }}
     strategy:
+      fail-fast: false # what's wrong with one kind of processor says nothing about the other
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
@@ -54,6 +55,7 @@ jobs:
     needs: version
     if: ${{ !failure() && !cancelled() }}
     strategy:
+      fail-fast: false # what's wrong with one kind of processor says nothing about the other
       matrix:
         include:
           - { runner: windows-2025, kind: x64 }
@@ -82,7 +84,8 @@ jobs:
       - run: python tools/package-windows pack ${{ matrix.kind }}
       - name: The app opens its window
         run: |
-          $app = Start-Process (Get-ChildItem "target/windows/${{ matrix.kind }}/*.exe") -PassThru
+          $name = (Select-String "^APP_NAME = (.+)" identity.xcconfig).Matches.Groups[1].Value
+          $app = Start-Process "target/windows/${{ matrix.kind }}/$name.exe" -PassThru
           Start-Sleep 15 # far more than it takes, as a new machine reads everything from its disk
           $app.Refresh()
           if ($app.HasExited -or $app.MainWindowHandle -eq 0) { throw "it has no window" }

@@ -1,0 +1,19 @@
+[versions]
+# Kotlin 2.5.0 is tested with the Android plugin up to 9.4.1 and Gradle up to 9.8.1:
+# https://kotlinlang.org/docs/gradle-configure-project.html
+kotlin = "2.5.0"
+android-plugin = "9.4.1"
+android-ndk = "30.0.16248370"
+compose-bom = "2026.12.00"
+activity = "1.13.1"
+jna = "5.19.1"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "android-plugin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

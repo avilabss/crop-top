@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Makes the downloads for Windows: an installer and a .zip for each kind of processor, in target/packages. Run on Windows:
+
+tools/package-windows build     builds the app into target/windows/x64 and .../arm64
+tools/package-windows pack      makes the downloads of what is there
+
+To sign, sign "Crop Top.exe" and croptop.dll there between the two, and the installers afterwards.
+Another word, x64 or arm64, does it for that one only."""
+
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PACKAGES, TOOLS = ROOT / "target/packages", ROOT / "target/tools"
+PROJECT, IDENTITY = ROOT / "windows/App.csproj", ROOT / "identity.xcconfig"
+
+# Its own licence allows any use, and nothing of it but its small installer is in what people get.
+INNO = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+INNO_SHA256 = "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
+
+app = dict(re.findall(r"^(APP_\w+) = (.+)$", IDENTITY.read_text(encoding="utf-8"), re.M))
+
+
+def run(*command):
+    subprocess.run([str(part) for part in command], check=True)
+
+
+def build(kind):
+    folder, symbols = ROOT / "target/windows" / kind, ROOT / "target/windows" / f"{kind}-symbols"
+    # Nothing of an earlier version may stay, also no download that this build doesn't belong to
+    for old in (folder, symbols):
+        if old.exists():
+            shutil.rmtree(old)
+    for old in PACKAGES.glob(f"*-windows-{kind}*"):
+        old.unlink()
+    # A server that somebody named to try out crash reports isn't for a download
+    os.environ.pop("REPORTS_SERVER", None)
+    run("dotnet", "publish", PROJECT, "-c", "Release", "-r", f"win-{kind}", "-nologo", "-v", "quiet", "-o", folder)
+    # To look up what a crash report names. People get the program without.
+    rust = "x86_64" if kind == "x64" else "aarch64"
+    symbols.mkdir()
+    [program] = (ROOT / "windows/bin").glob(f"Release/*/win-{kind}/native/{app['APP_NAME']}.pdb")
+    for file in (program, ROOT / f"app/target/{rust}-pc-windows-msvc/release/croptop.pdb", IDENTITY):
+        shutil.copy2(file, symbols)
+
+
+def inno():
+    """The compiler for installers, unpacked for this folder only."""
+    folder = TOOLS / "innosetup"
+    if not (folder / "ISCC.exe").exists():
+        TOOLS.mkdir(parents=True, exist_ok=True)
+        setup = TOOLS / "innosetup.exe"
+        urllib.request.urlretrieve(INNO, setup)
+        if hashlib.sha256(setup.read_bytes()).hexdigest() != INNO_SHA256:
+            sys.exit(f"{INNO} isn't the file it was")
+        run(setup, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/PORTABLE=1", f"/DIR={folder}")
+        setup.unlink()
+    return folder / "ISCC.exe"
+
+
+def pack(kind):
+    beside = ROOT / "target/windows" / f"{kind}-symbols"
+    # Written last, so it also tells that the build went through
+    built = beside / IDENTITY.name
+    if not built.exists() or built.read_bytes() != IDENTITY.read_bytes():
+        sys.exit(f"First build this version: tools/package-windows build {kind}")
+    PACKAGES.mkdir(parents=True, exist_ok=True)
+    folder = ROOT / "target/windows" / kind
+    name = f"{app['APP_PROGRAM']}-{app['APP_VERSION']}-windows-{kind}"
+    with zipfile.ZipFile(PACKAGES / f"{name}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as all:
+        for file in sorted(folder.rglob("*")):
+            all.write(file, Path(app["APP_NAME"]) / file.relative_to(folder))
+
+    with zipfile.ZipFile(PACKAGES / f"{name}-symbols.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as all:
+        for file in beside.glob("*.pdb"):
+            all.write(file, file.name)
+
+    endings = subprocess.run(["dotnet", "msbuild", str(PROJECT), "-getProperty:PictureEndings"], check=True, capture_output=True, text=True).stdout.strip()
+    run(inno(), "/Qp", f"/O{PACKAGES}", f"/F{name}-setup", f"/DSource={folder}", f"/DKind={kind}", f"/DEndings={endings};",
+        *(f"/D{key}={value}" for key, value in app.items()), ROOT / "windows/installer.iss")
+
+
+what, *kinds = sys.argv[1:] or [""]
+if what not in ("build", "pack") or not {*kinds} <= {"x64", "arm64"}:
+    sys.exit(__doc__)
+for kind in kinds or ("x64", "arm64"):
+    {"build": build, "pack": pack}[what](kind)

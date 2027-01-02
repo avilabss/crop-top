@@ -1,0 +1,22 @@
+[package]
+name = "bindings"
+description = "Puts the Swift, Kotlin and C# around the library in place while an app is built"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "swift-bindings"
+path = "src/swift.rs"
+
+[[bin]]
+name = "kotlin-bindings"
+path = "src/kotlin.rs"
+
+[[bin]]
+name = "say-so-files"
+path = "src/say_so.rs"
+
+[dependencies]
+cargo_metadata = "0.23"
+uniffi = { workspace = true, features = ["cli"] }

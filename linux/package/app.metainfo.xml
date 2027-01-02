@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>${APP_ID}</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>${APP_NAME}</name>
+  <summary>Crop, resize and convert pictures to an exact size</summary>
+  <developer id="net.avilabs">
+    <name>Avi Labs</name>
+  </developer>
+  <description>
+    <p>Cut a picture to the part you want, and get it in exactly the pixels and the file size you were asked for, with the best quality that fits.</p>
+    <ul>
+      <li>Crop by hand on the corners, or pick a shape</li>
+      <li>Set the size in pixels, centimetres or inches, and the largest or smallest file</li>
+      <li>Work on several pictures at once</li>
+      <li>Open and save JPEG, PNG, WebP, AVIF, GIF, TIFF, BMP, JPEG XL and icons, and open drawings too</li>
+      <li>See what's hidden in a picture, such as where it was taken, and leave it out</li>
+    </ul>
+    <p>Your pictures never leave your computer, and your originals are never changed.</p>
+  </description>
+  <launchable type="desktop-id">${APP_ID}.desktop</launchable>
+  <url type="homepage">https://${APP_SITE}</url>
+  <url type="vcs-browser">https://${APP_SOURCE}</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#ffc2dc</color>
+    <color type="primary" scheme_preference="dark">#7a003a</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <releases>
+    <release version="${APP_VERSION}" date="${RELEASED}"/>
+  </releases>
+</component>

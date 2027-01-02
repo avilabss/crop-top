@@ -1,0 +1,51 @@
+[workspace]
+members = [".", "bindings", "library", "../linux"]
+# The app for Linux needs the headers of GTK.
+default-members = [".", "bindings", "library"]
+resolver = "3"
+
+[workspace.package]
+# People see the version in identity.xcconfig.
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+# Reports crashes, after a yes. What it needs in Swift, Kotlin and C# comes from the same revision, see bindings/src/say_so.rs.
+say-so = { git = "https://github.com/avilabss/say-so", rev = "4c1aae10b1f73284684d7329a91250f32564be5f" }
+# Not 0.33 yet: uniffi-bindgen-cs, which makes the C# side, only knows this one.
+uniffi = "=0.32.2"
+
+# A damaged picture must come back as an error, so panics have to unwind. Any other ends the app all the same: src/guard.rs.
+[profile.release]
+panic = "unwind"
+# The lines of the code, to look up what a crash report names. Each build takes them out of what people get.
+debug = "line-tables-only"
+lto = true
+codegen-units = 1
+
+# Opening and writing pictures without it is 20 times slower, too slow to try the app.
+[profile.dev.package."*"]
+opt-level = 3
+
+[package]
+name = "crop-top-app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# What Swift, Kotlin and C# see of it. The app for Linux is in Rust and goes without.
+uniffi = ["dep:uniffi", "say-so/uniffi"]
+
+[dependencies]
+crop-top-codecs = { path = "../codecs", features = ["apps"] }
+crop-top-core = { path = "../core" }
+file-id = "0.2"
+form_urlencoded = "1"
+say-so = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+uniffi = { workspace = true, optional = true }

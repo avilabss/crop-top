@@ -6,6 +6,8 @@ mod fill;
 mod heic;
 mod hidden;
 mod jpeg;
+mod meet;
+mod place;
 mod png;
 mod scale;
 
@@ -13,6 +15,8 @@ pub use fill::fill;
 pub use heic::{Heic, Tile, read_heic};
 pub use hidden::{Hidden, read_hidden};
 pub use jpeg::{Encoded, FileUnit, Limits, TooSmall, encode_to_fit, encode_within};
+pub use meet::{Encode, Met, Qualities, meet};
+pub use place::{Crop, Placement, read_rows};
 pub use png::set_png_resolution;
 pub use scale::{Scaler, resize};
 

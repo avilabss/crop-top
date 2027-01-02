@@ -1,6 +1,6 @@
 # What Crop Top is
 
-A website, and later apps, that gets a picture to the exact size something asks for, on your own device.
+A website, and apps for iPhone, iPad, Mac, Android, Windows and Linux, that gets a picture to the exact size something asks for, on your own device.
 
 ## Who it's for
 
@@ -39,7 +39,7 @@ With only a file size, every format gets fewer pixels until it fits. Every one c
 
 JPEG and BMP have no transparency, so what's see-through becomes white. JPEG, PNG, TIFF and BMP say how large to print them. An ICO has at most 256 pixels on a side; without a width or height it also holds the picture at 48, 32 and 16 pixels, as browsers and Windows want it.
 
-Not opened: camera RAW, where every maker has its own format and a picture first has to be developed, which is another kind of tool; PSD, whose layers only its own program shows right; JPEG 2000, which hardly anyone has. Of TIFF, the rare kinds with Lab colours, whole numbers over 16 bits, or a list of more than 256 colours or in a file made for over 4 GB. Of JPEG XL, hidden data that is compressed isn't shown.
+Not opened: camera RAW, where every maker has its own format and a picture first has to be developed, which is another kind of tool, except by an app whose system does that itself; PSD, whose layers only its own program shows right; JPEG 2000, which hardly anyone has. Of TIFF, the rare kinds with Lab colours, whole numbers over 16 bits, or a list of more than 256 colours or in a file made for over 4 GB. Of JPEG XL, hidden data that is compressed isn't shown.
 
 ## A link that carries the settings
 

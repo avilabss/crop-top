@@ -1,0 +1,8 @@
+# Otherwise nobody can tell which build a crash is from. Elsewhere a library has such an ID by itself.
+[target.'cfg(target_os = "android")']
+rustflags = ["-C", "link-arg=-Wl,--build-id=sha1"]
+
+# For both kinds of processor. Otherwise the library needs Microsoft's C++ runtime, which a fresh Windows doesn't have, and the
+# app ends as it starts.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

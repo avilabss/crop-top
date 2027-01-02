@@ -1,0 +1,52 @@
+<UserControl x:Class="Desktop.SettingsPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Desktop">
+    <StackPanel Spacing="20">
+        <TextBlock x:Name="Partly" Style="{StaticResource Warning}" />
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Name="ShapeHeading" Style="{StaticResource Heading}" />
+            <local:ChipPanel x:Name="Shapes" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Name="SizeHeading" Style="{StaticResource Heading}" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="Width_" InputScope="Number" />
+                <TextBox x:Name="Height_" Grid.Column="1" InputScope="Number" />
+                <ComboBox x:Name="Units" Grid.Column="2" MinWidth="100" VerticalAlignment="Bottom" SelectionChanged="ChooseUnit" />
+            </Grid>
+            <TextBlock x:Name="WidthProblem" Style="{StaticResource Warning}" />
+            <TextBlock x:Name="HeightProblem" Style="{StaticResource Warning}" />
+            <Expander x:Name="Print" HorizontalAlignment="Stretch">
+                <TextBox x:Name="Dpi" InputScope="Number" Width="160" HorizontalAlignment="Left" />
+            </Expander>
+            <TextBlock x:Name="DpiProblem" Style="{StaticResource Warning}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Name="FileSizeHeading" Style="{StaticResource Heading}" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="Min" InputScope="Number" />
+                <TextBox x:Name="Max" Grid.Column="1" InputScope="Number" />
+                <ComboBox x:Name="FileUnits" Grid.Column="2" MinWidth="100" VerticalAlignment="Bottom" SelectionChanged="ChooseFileUnit" />
+            </Grid>
+            <TextBlock x:Name="MinProblem" Style="{StaticResource Warning}" />
+            <TextBlock x:Name="MaxProblem" Style="{StaticResource Warning}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Name="FormatHeading" Style="{StaticResource Heading}" />
+            <local:ChipPanel x:Name="Formats" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

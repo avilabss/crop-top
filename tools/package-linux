@@ -1,0 +1,9 @@
+#!/bin/sh
+# Builds the app for Linux and its packages, into target/packages: tools/package-linux
+set -e
+cd "$(dirname "$0")/.."
+tools/run-linux cargo build --release --locked -p crop-top
+tools/run-linux ../tools/licences "$(uname -m)-unknown-linux-gnu" crop-top ../target/licences-linux.txt
+docker build -q -t croptop-linux-packages --target packages -f linux/Containerfile linux >/dev/null
+exec docker run --rm --init -u "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" -e HOME=/tmp \
+  -e SOURCE_DATE_EPOCH="$(git log -1 --format=%ct 2>/dev/null)" croptop-linux-packages linux/package/make

@@ -1,0 +1,59 @@
+#!/bin/sh
+# Makes the download for the Mac, signed and notarised, into target/packages. Run it on a Mac with Xcode and Rust:
+# apple/package-mac
+#
+# It signs with the "Developer ID Application" certificate in the keychain, or with the one that SIGN_AS names. For Apple's check it
+# takes one of these, and without either it stops before that and says so:
+#   NOTARY_PROFILE                               what `xcrun notarytool store-credentials` has put into the keychain
+#   NOTARY_KEY, NOTARY_KEY_ID, NOTARY_ISSUER     a key of App Store Connect: its .p8 file, its ID and the ID of the issuer
+set -eu
+cd "$(dirname "$0")/.."
+sign_as=${SIGN_AS:-Developer ID Application}
+fact() { sed -n "s/^$1 = //p" identity.xcconfig; }
+program=$(fact APP_PROGRAM)
+version=$(fact APP_VERSION)
+out=target/packages
+work=$out/work-mac
+archive=$work/app.xcarchive
+image=$out/$program-$version-macos.dmg
+# Until Apple has checked it, so that nobody takes it for the finished one.
+unchecked=$out/$program-$version-macos-unchecked.dmg
+
+identity=$(security find-identity -v -p codesigning | grep -F "$sign_as" | head -1)
+[ -n "$identity" ] || { echo "There is no \"$sign_as\" certificate in the keychain: docs/apps.md, iPhone, iPad and Mac" >&2; exit 1; }
+# By its number, as several certificates can have the same name.
+identity=$(echo "$identity" | awk '{print $2}')
+
+rm -rf "$work" "$image" "$unchecked"
+mkdir -p "$work/image"
+# Without the right to be debugged that Xcode adds by itself, which Apple's check refuses.
+xcodebuild archive -quiet -project apple/CropTop.xcodeproj -scheme CropTop -destination generic/platform=macOS \
+    -derivedDataPath target/xcode-package -archivePath "$archive" \
+    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$identity" PROVISIONING_PROFILE_SPECIFIER= \
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp "$@"
+# To look up what a crash report names. It belongs to exactly this build.
+ditto -c -k --keepParent "$archive"/dSYMs/*.app.dSYM "$out/$program-$version-macos.dSYM.zip"
+
+ditto "$archive/Products/Applications" "$work/image"
+codesign --verify --strict --deep "$work/image"/*.app
+ln -s /Applications "$work/image/Applications"
+# Compressed as every Mac since macOS 10.15 can read it.
+hdiutil create -quiet -volname "$(fact APP_NAME)" -srcfolder "$work/image" -fs HFS+ -format ULMO "$unchecked"
+codesign --sign "$identity" --timestamp "$unchecked"
+rm -rf "$work"
+
+if [ -n "${NOTARY_PROFILE:-}" ]; then
+    set -- --keychain-profile "$NOTARY_PROFILE"
+elif [ -n "${NOTARY_KEY:-}" ]; then
+    set -- --key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"
+else
+    echo "$unchecked is signed but not notarised: NOTARY_PROFILE or NOTARY_KEY is missing. Other Macs refuse to open it." >&2
+    exit 1
+fi
+# Apple mostly answers within minutes.
+xcrun notarytool submit "$unchecked" --wait --timeout 1h "$@"
+# So that a Mac without a connection can see that it was checked.
+xcrun stapler staple "$unchecked"
+spctl --assess --type open --context context:primary-signature --verbose "$unchecked"
+mv "$unchecked" "$image"
+echo "$image is ready."

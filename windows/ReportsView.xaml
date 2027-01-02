@@ -1,0 +1,47 @@
+<UserControl x:Class="Desktop.ReportsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Escape" Invoked="CloseWithEscape" />
+    </UserControl.KeyboardAccelerators>
+    <ScrollViewer x:Name="Scroll" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+        <!-- As wide as a line of a report, with its number -->
+        <StackPanel MaxWidth="560" Padding="24,12,24,24" Spacing="16">
+            <TextBlock x:Name="Heading" Style="{StaticResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock x:Name="NotKept" Style="{StaticResource Warning}" />
+            <TextBlock x:Name="Text" Style="{StaticResource Body}" Visibility="Collapsed" />
+
+            <StackPanel x:Name="Choice" Spacing="8">
+                <TextBlock x:Name="AfterACrash" Style="{StaticResource Heading}" />
+                <TextBlock x:Name="ReportText" Style="{StaticResource Body}" />
+                <RadioButtons x:Name="Choices" SelectionChanged="SetReporting" />
+            </StackPanel>
+
+            <StackPanel x:Name="Writing" Spacing="8">
+                <TextBox x:Name="Note" TextWrapping="Wrap" TextChanged="LookAtNote" />
+                <TextBlock x:Name="TooLong" Style="{StaticResource Warning}" />
+                <TextBlock x:Name="NoteText" Style="{StaticResource Small}" />
+                <TextBlock x:Name="WhyAsked" Style="{StaticResource Body}" />
+                <CheckBox x:Name="Always" />
+            </StackPanel>
+
+            <StackPanel x:Name="Sent" Spacing="12">
+                <TextBlock x:Name="Number" Style="{StaticResource ToTheLetter}" />
+                <Button x:Name="Write" Click="WriteMail" />
+                <TextBlock x:Name="NoMail" Style="{StaticResource Warning}" />
+                <Button x:Name="Copy" Click="CopyNumber" />
+            </StackPanel>
+
+            <!-- No button is the default: Enter pressed twice would send a report unseen -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="Back" Click="Close" />
+                <Button x:Name="Next" Click="GoOn" />
+            </StackPanel>
+
+            <StackPanel x:Name="Report" Spacing="8">
+                <TextBlock x:Name="WholeReport" Style="{StaticResource Heading}" />
+                <Border Padding="12" CornerRadius="4" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <TextBlock x:Name="Whole" Style="{StaticResource ToTheLetter}" />
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

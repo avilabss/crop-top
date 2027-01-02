@@ -1,0 +1,163 @@
+<Window x:Class="Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Desktop">
+    <Grid x:Name="Everything" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" AllowDrop="True" DragOver="AcceptPictures" DragLeave="ForgetDrop" Drop="TakeDropped">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Control" Key="O" Invoked="OpenByKey" />
+            <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="SaveByKey" />
+            <KeyboardAccelerator Modifiers="Control" Key="R" Invoked="TurnByKey" />
+            <KeyboardAccelerator Modifiers="Control" Key="C" Invoked="CopyByKey" />
+            <KeyboardAccelerator Modifiers="Control" Key="V" Invoked="PasteByKey" />
+        </Grid.KeyboardAccelerators>
+
+        <!-- The signs here and in the rest of the app are from Segoe Fluent Icons, and have the same numbers in Windows 10's Segoe MDL2 Assets -->
+        <TitleBar x:Name="Bar">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///icon.png" />
+            </TitleBar.IconSource>
+            <!-- Not at the right: there WinUI leaves too much room for Windows' own buttons, the more the larger the screen's scale -->
+            <TitleBar.LeftHeader>
+                <Button x:Name="MenuButton" Style="{StaticResource SubtleButtonStyle}">
+                    <FontIcon Glyph="&#xE700;" FontSize="16" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <MenuFlyoutItem x:Name="OpenItem" Click="Open" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="CopyLinkItem" Click="CopyLink" />
+                            <MenuFlyoutItem x:Name="PasteLinkItem" Click="PasteLink" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="SettingsItem" Click="OpenSettings" />
+                            <MenuFlyoutItem x:Name="AboutItem" Click="ShowAbout" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </TitleBar.LeftHeader>
+        </TitleBar>
+
+        <Grid x:Name="Work" Grid.Row="1" SizeChanged="LayOut">
+            <!-- The picture, what to make of it, the result: below each other, or with the last two at the side. LayOut decides -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="5*" />
+                <RowDefinition x:Name="ChoicesRow" Height="4*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="SideColumn" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="PictureSide" Margin="16,4,16,8" RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border x:Name="Welcome" PointerEntered="SeeMouse" PointerExited="LoseMouse" CornerRadius="8" Background="{ThemeResource WelcomeBrush}">
+                    <Grid>
+                        <local:StartMarks x:Name="Marks" />
+                        <!-- The core keeps the marks 24 from the edge where the texts leave no more room. So those scroll 8 further in -->
+                        <ScrollViewer Margin="32" VerticalScrollBarVisibility="Auto" VerticalAlignment="Center">
+                            <StackPanel x:Name="WelcomeBlock" Spacing="12" HorizontalAlignment="Center">
+                                <Button x:Name="ChooseButton" HorizontalAlignment="Center" Padding="24,10" FontSize="18" Click="Open">
+                                    <Button.Resources>
+                                        <ResourceDictionary>
+                                            <ResourceDictionary.ThemeDictionaries>
+                                                <!-- White on the pink, in the dark too -->
+                                                <ResourceDictionary x:Key="Default">
+                                                    <SolidColorBrush x:Key="ButtonBackground" Color="White" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F3E3EB" />
+                                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E8CFDB" />
+                                                    <SolidColorBrush x:Key="ButtonForeground" Color="#17181C" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#17181C" />
+                                                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#17181C" />
+                                                    <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="White" />
+                                                    <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="#17181C" />
+                                                </ResourceDictionary>
+                                                <ResourceDictionary x:Key="HighContrast" />
+                                            </ResourceDictionary.ThemeDictionaries>
+                                        </ResourceDictionary>
+                                    </Button.Resources>
+                                    <!-- Large letters need more than one line -->
+                                    <TextBlock x:Name="ChooseText" TextWrapping="Wrap" TextAlignment="Center" />
+                                </Button>
+                                <TextBlock x:Name="DropText" Style="{StaticResource Body}" Foreground="{ThemeResource WelcomeTextBrush}" HorizontalAlignment="Center" TextAlignment="Center" />
+                                <TextBlock x:Name="PrivateText" Style="{StaticResource Small}" Foreground="{ThemeResource WelcomeTextBrush}" HorizontalAlignment="Center" TextAlignment="Center" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+                <Border x:Name="FramePlace" CornerRadius="8" Background="{ThemeResource StageBrush}" Visibility="Collapsed" />
+                <ScrollViewer x:Name="Several" Visibility="Collapsed">
+                    <!-- A width limit right in a ScrollViewer moves the list out of sight -->
+                    <Grid Padding="0,0,16,0">
+                        <local:ResultList x:Name="Many" MaxWidth="640">
+                            <local:ResultList.ChildrenTransitions>
+                                <AddDeleteThemeTransition />
+                            </local:ResultList.ChildrenTransitions>
+                        </local:ResultList>
+                    </Grid>
+                </ScrollViewer>
+                <Border x:Name="DropMark" CornerRadius="8" Background="{ThemeResource SmokeFillColorDefaultBrush}" BorderBrush="{ThemeResource MarkBrush}" BorderThickness="4" IsHitTestVisible="False" Visibility="Collapsed" />
+                <Border x:Name="Working" CornerRadius="16" Padding="12,6" Margin="0,0,0,12" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                    Background="{ThemeResource PillBrush}" IsHitTestVisible="False" Visibility="Collapsed">
+                    <TextBlock x:Name="WorkingText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource PillTextBrush}" />
+                </Border>
+
+                <Grid x:Name="Controls" Grid.Row="1" ColumnSpacing="8" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid x:Name="FrameTools" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE8A3;" FontSize="16" />
+                        <Slider x:Name="Zoom" Grid.Column="1" Minimum="1" StepFrequency="0.1" SmallChange="0.1" LargeChange="1" IsThumbToolTipEnabled="False" VerticalAlignment="Center" />
+                        <Button x:Name="TurnButton" Grid.Column="2" Click="Turn">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE7AD;" FontSize="16" />
+                                <TextBlock x:Name="TurnText" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <Button x:Name="OthersButton" Grid.Column="1" Click="Open">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8B9;" FontSize="16" />
+                            <TextBlock x:Name="OthersText" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <!-- Closed, it would leave its margin -->
+                <InfoBar x:Name="Notice" VerticalAlignment="Top" Margin="8" Visibility="{x:Bind Notice.IsOpen, Mode=OneWay}">
+                    <InfoBar.ActionButton>
+                        <Button x:Name="ShowFile" Click="ShowSaved" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+            </Grid>
+
+            <!-- The scroll bar lies on top of the content, so its width stays free -->
+            <ScrollViewer x:Name="Choices" Grid.Row="1">
+                <StackPanel Padding="16,4,16,16" Spacing="20">
+                    <local:SettingsPanel x:Name="Asked" />
+                    <HyperlinkButton x:Name="CopyLinkButton" Padding="0,4" Click="CopyLink" />
+                </StackPanel>
+            </ScrollViewer>
+            <Border x:Name="ResultBar" Grid.Row="2" Padding="16,12" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" Visibility="Collapsed">
+                <StackPanel Spacing="12">
+                    <ScrollViewer x:Name="OneScroll">
+                        <local:ResultList x:Name="One" />
+                    </ScrollViewer>
+                    <Button x:Name="SaveAllButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Click="SaveAll" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Lies over the rest of the app -->
+        <local:ReportsView x:Name="Questions" Grid.Row="1" Visibility="Collapsed" />
+    </Grid>
+</Window>

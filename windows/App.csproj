@@ -1,0 +1,98 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The name and version, from the one place that has them. Whoever builds needs .NET 10, Visual Studio's build tools for C++, Rust,
+       NASM and Python; for ARM64 also its Rust target, Visual Studio's ARM64 compiler and Clang, for which CC_aarch64_pc_windows_msvc has
+       to name clang-cl. tools/package-windows makes the downloads -->
+  <PropertyGroup>
+    <Identity>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\identity.xcconfig'))</Identity>
+    <AppName>$([System.Text.RegularExpressions.Regex]::Match($(Identity), 'APP_NAME = (.+)').Groups[1].Value.Trim())</AppName>
+    <AppId>$([System.Text.RegularExpressions.Regex]::Match($(Identity), 'APP_ID = (.+)').Groups[1].Value.Trim())</AppId>
+    <AppSite>$([System.Text.RegularExpressions.Regex]::Match($(Identity), 'APP_SITE = (.+)').Groups[1].Value.Trim())</AppSite>
+    <AppSource>$([System.Text.RegularExpressions.Regex]::Match($(Identity), 'APP_SOURCE = (.+)').Groups[1].Value.Trim())</AppSource>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(Identity), 'APP_VERSION = (.+)').Groups[1].Value.Trim())</Version>
+    <AppBuild>$([System.Text.RegularExpressions.Regex]::Match($(Identity), 'APP_BUILD = (.+)').Groups[1].Value.Trim())</AppBuild>
+    <FileVersion>$(Version).$(AppBuild)</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyName>$(AppName)</AssemblyName>
+    <Product>$(AppName)</Product>
+    <Company>Avi Labs</Company>
+    <Copyright>MIT</Copyright>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <!-- Windows 10, version 1809: the oldest that WinUI 3 runs on -->
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Desktop</RootNamespace>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <RustTarget>x86_64-pc-windows-msvc</RustTarget>
+    <RustTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">aarch64-pc-windows-msvc</RustTarget>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <!-- Publishing forgets the resource index without it, and the program ends before its window opens -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <!-- To look up what a crash report names. They stay in bin/, and tools/package-windows puts them into a .zip of their own -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- All words and numbers come from the core -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- For the pixels, and the C# side of the core -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Drawn from icon/icon.svg by tools/icon-windows -->
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <!-- Program.cs has the start, to keep to one window -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- What the app opens: for its own dialog, and for "Open with" once it's installed -->
+    <PictureEndings>.jpg;.jpeg;.jfif;.png;.webp;.avif;.heic;.heif;.gif;.tif;.tiff;.bmp;.ico;.svg;.jxl</PictureEndings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Without the parts for AI, search and widgets, which the whole Windows App SDK would bring -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <!-- Again as files: a window doesn't take the program's icon by itself -->
+    <Content Include="icon.ico;icon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Using Include="uniffi.crop_top_app" />
+    <!-- Of the .pdb only its name goes into the program, not the folder it was made in -->
+    <LinkerArg Include="/PDBALTPATH:%25_PDB%25" />
+    <AssemblyMetadata Include="Id" Value="$(AppId)" />
+    <AssemblyMetadata Include="Site" Value="https://$(AppSite)" />
+    <AssemblyMetadata Include="Endings" Value="$(PictureEndings)" />
+    <AssemblyMetadata Include="Source" Value="https://$(AppSource)" />
+  </ItemGroup>
+
+  <!-- The core and its C# side, for what is being built -->
+  <Target Name="BuildCore" BeforeTargets="BeforeBuild">
+    <PropertyGroup>
+      <Rust>$(MSBuildProjectDirectory)\..\app</Rust>
+      <Core>$(Rust)\target\$(RustTarget)\release\croptop.dll</Core>
+      <CSharp>$(Rust)\target\csharp</CSharp>
+      <Licences>$(Rust)\target\$(RustTarget)\licences.txt</Licences>
+      <Generator>$(Rust)\target\uniffi-bindgen-cs</Generator>
+      <!-- By these, app/src/reports.rs knows not to send reports to the real server -->
+      <Debugged Condition="'$(Configuration)' != 'Release'">--config profile.release.debug-assertions=true</Debugged>
+    </PropertyGroup>
+    <!-- Also optimised while the app is debugged: without, opening a photo takes 20 times as long. And without the folders of whoever
+         builds it, for which it takes Rust 1.101 -->
+    <Exec WorkingDirectory="$(Rust)" Command="cargo build --quiet --release --locked --package library --target $(RustTarget) --config profile.release.trim-paths=\&quot;object\&quot; $(Debugged)" />
+    <!-- By itself and not in app/bindings like those for Swift and Kotlin: it needs an older toml than the rest there can have. The end of
+         its version is the uniffi in app/Cargo.toml that it belongs to -->
+    <Exec Condition="!Exists('$(Generator)')" Command="cargo install --quiet --locked uniffi-bindgen-cs --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.12.1+v0.32.2 --root &quot;$(Generator)&quot;" />
+    <Exec WorkingDirectory="$(Rust)" Command="&quot;$(Generator)\bin\uniffi-bindgen-cs&quot; --no-format --library &quot;$(Core)&quot; --out-dir &quot;$(CSharp)&quot;" />
+    <Exec WorkingDirectory="$(Rust)" Command="cargo run --quiet --release --locked --package bindings --bin say-so-files -- windows &quot;$(CSharp)&quot;" />
+    <Exec WorkingDirectory="$(Rust)" Command="python ..\tools\licences $(RustTarget) library &quot;$(Licences)&quot;" />
+    <Exec Command="python ..\tools\licences-dotnet &quot;$(ProjectAssetsFile)&quot; &quot;$(Licences)&quot;" />
+    <ItemGroup>
+      <Compile Include="$(CSharp)\*.cs;$(CSharp)\say-so\*.cs" />
+      <Content Include="$(Core)" Link="croptop.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <Content Include="$(Licences)" Link="licences.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

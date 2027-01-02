@@ -1,11 +1,11 @@
 # How Crop Top is built
 
-One core in Rust decides everything about a picture. The website runs it as WebAssembly; the apps will link the same code. Each platform decodes the picture and draws the screen itself.
+One core in Rust decides everything about a picture. The website runs it as WebAssembly, and the apps link the same code. Each platform draws the screen itself. This page is about the core and the website; [`apps.md`](apps.md) is about the apps.
 
 | Part | Where | What it does |
 |---|---|---|
 | Core | `core/` | Scaling, JPEG at an exact file size, filling up any format, reading hidden data, finding the parts of a HEIC. No screen, no files, no browser; tested on Linux |
-| Formats | `codecs/` | Reading TIFF, writing GIF, TIFF, BMP, ICO and PNG with few colours. One Cargo feature each, so that nobody carries all of them |
+| Formats | `codecs/` | Reading TIFF, writing GIF, TIFF, BMP, ICO and PNG with few colours, one Cargo feature each, so that the website loads only what it uses. For the apps, which have no browser to do the rest, also JPEG, PNG, WebP, AVIF, JPEG XL and SVG; the feature `apps` has all of them |
 | Bindings | `wasm/`, `wasm-*/` | The core and the formats for the browser. All but `wasm/` are loaded only when they're used, see "Formats as parts" |
 | Site | `site/` | Astro pages, built once, no framework in the browser. `src/scripts/worker.ts` does the work off the page's thread, `workbench.ts` runs the page, `frame.ts` is the frame to crop in, `motion.ts` what everything moves with, `link.ts` reads and writes a link with settings (`product.md` has its names), `formats.ts` says what each format can do |
 | Icon | `icon/icon.svg` | The one drawing every icon is made from, the apps' too: a full square, since most systems cut its corners themselves. `site/icons.mjs` makes the site's sizes |
@@ -132,6 +132,18 @@ An iPhone 8 opens 48 megapixels and not 108; the page then says it can't open th
 | Firefox | 114 | Workers made of modules |
 
 These come from each browser's published support; the oldest one tested is Safari 16.7 on the iPhone 8. No code exists for old versions only, so they cost current ones nothing in download, speed or battery, and there is nothing large to report. Android 11 on the Galaxy M30s runs the current Chrome. Going below Safari 16.4 would mean doing the work on the page's own thread as well, a second way to maintain for good, so it's out.
+
+The apps:
+
+| | Oldest | What needs it | Tried on |
+|---|---|---|---|
+| iPhone, iPad | 16 | SwiftUI's photo picker and forms | iPhone 8 with 16; the iPad only with 27 |
+| Mac | 13, on Apple silicon | The same | 27 only |
+| Android | 8 | Pictures in a named colour space, and an icon that takes the phone's shape | An emulator with 8, phones with 11 and 16 |
+| Windows | 10, version 1809 | WinUI 3 | 10 and 11, on x64 |
+| Linux | GTK 4.14 and libadwaita 1.5, from 2024 | The adaptive layout; older systems run the Flatpak | Six distributions |
+
+What exists for old versions only is a few lines each, such as decoding on Android 8, asking where to save on Android 8 and 9, and the clock for movement on macOS 13. Newer systems never run them.
 
 ## Checking
 

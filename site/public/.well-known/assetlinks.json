@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.avilabs.croptop",
+      "sha256_cert_fingerprints": [
+        "BC:50:79:41:95:51:92:FE:F4:0F:24:67:50:72:07:8E:B4:06:57:A3:14:C8:20:26:6A:4F:2C:6B:9A:A8:30:2E"
+      ]
+    }
+  }
+]

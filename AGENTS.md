@@ -20,7 +20,7 @@ Resize, crop, convert and clean up pictures, right in your browser. Pictures nev
 - General only: nothing for a particular form, document, authority, country or website, not as a page, a preset or advice.
 - Logic must be testable without a screen, on Linux. Keep screens thin.
 - Prefer the platform's own way and maintained libraries over code of our own.
-- The code is under MIT. Dependencies must allow that and an app on the App Store: MIT, BSD, Apache-2.0, MPL-2.0 or similar. No GPL, LGPL or AGPL code from others.
+- The code is under MIT. Dependencies must allow that and an app on the App Store: MIT, BSD, Apache-2.0, MPL-2.0 or similar. No GPL, LGPL or AGPL code from others. The one exception is GTK and the system's libraries that come with it, for the app on Linux: they're under the LGPL and stay files of their own, which anybody can replace.
 - The name and logo stay Avi Labs' own whatever the code's licence says.
 - Don't copy code or design from other sites or apps, whatever their licence.
 - No secrets, real addresses, private data or screenshots of real systems in the repository: it's made for the public, with its history.

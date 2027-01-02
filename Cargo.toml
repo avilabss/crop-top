@@ -1,10 +1,11 @@
 [workspace]
 resolver = "3"
 members = ["codecs", "core", "wasm", "wasm-heic", "wasm-tiff", "wasm-webp", "wasm-write"]
-exclude = ["bench/encoders"]
+# The apps have other needs than the website: they survive a panic, and report it.
+exclude = ["app", "bench/encoders", "linux"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 publish = false
 

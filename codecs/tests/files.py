@@ -1,7 +1,8 @@
-"""Makes the files files.rs opens: uv run --with pillow --with tifffile --with numpy python codecs/tests/files.py
+"""Makes the files files.rs and apps.rs open: uv run --with pillow --with tifffile --with numpy python codecs/tests/files.py
 
 Each is 24 × 16 pixels, blue with a red upper left corner of 8 × 8; grey ones have the same in dark and light.
 """
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -38,3 +39,7 @@ listed = (grey < 100).astype(np.uint8)
 colours = np.zeros((3, 256), np.uint16)
 colours[:, 0], colours[:, 1] = np.array((200, 30, 30)) * 257, np.array((30, 60, 200)) * 257
 tifffile.imwrite(out / "listed-big-endian.tif", listed, photometric="palette", colormap=colours, byteorder=">")
+
+# One that moves, for apps.rs.
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=32x24:rate=5:duration=1",
+                "-c:v", "libaom-av1", out / "moves.avif"], check=True)

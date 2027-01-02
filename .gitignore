@@ -10,3 +10,6 @@ dist/
 out/
 site/src/wasm/
 .vercel/
+xcuserdata/
+windows/bin/
+windows/obj/

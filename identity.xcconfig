@@ -1,0 +1,13 @@
+// The app's name and what it is known by, for the builds of all systems. Nothing else that people
+// see spells them out; docs/apps.md says what else has the name in it.
+// Once an app is published, its APP_ID can never change.
+// Read as it is by Xcode, and line by line, as KEY = value, by Cargo, Gradle and MSBuild.
+APP_NAME = Crop Top
+APP_ID = net.avilabs.croptop
+APP_PROGRAM = crop-top
+APP_SITE = croptop.avilabs.net
+APP_SOURCE = github.com/avilabss/crop-top
+APP_CONTACT = contact@avilabs.net
+APP_VERSION = 1.1.0
+// Goes up with each build that is given to anyone, also of the same version.
+APP_BUILD = 1

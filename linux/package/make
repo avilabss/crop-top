@@ -1,0 +1,91 @@
+#!/bin/sh
+# Makes the .deb, .rpm, Flatpak and AppImage from the built program, for this computer's kind of processor.
+# tools/package-linux runs it in its container.
+set -eu
+here=$(dirname "$(realpath "$0")")
+root=$(realpath "$here/../..")
+out=$root/target/packages
+work=$out/work
+rm -rf "$out"
+mkdir -p "$work"
+
+set -a
+eval "$(sed -n 's/^\(APP_[A-Z]*\) = \(.*\)/\1="\2"/p' "$root/identity.xcconfig")"
+ARCH=$(dpkg --print-architecture)
+TREE=$work/tree
+# The day of the commit, so that the same source gives the same files.
+SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
+RELEASED=$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)
+set +a
+machine=$(uname -m)
+name=$out/$APP_PROGRAM-$APP_VERSION
+
+program=$root/app/target/release/$APP_PROGRAM
+# To look up what a crash report names. People get the program without.
+objcopy --only-keep-debug --compress-debug-sections=zstd "$program" "$name-$machine.debug"
+install -D "$program" "$TREE/usr/bin/$APP_PROGRAM"
+strip "$TREE/usr/bin/$APP_PROGRAM"
+share=$TREE/usr/share
+mkdir -p "$share/applications" "$share/metainfo"
+envsubst <"$here/app.desktop" >"$share/applications/$APP_ID.desktop"
+envsubst <"$here/app.metainfo.xml" >"$share/metainfo/$APP_ID.metainfo.xml"
+install -Dm644 "$here/icon.svg" "$share/icons/hicolor/scalable/apps/$APP_ID.svg"
+install -Dm644 "$root/LICENSE" "$share/doc/$APP_PROGRAM/copyright"
+install -Dm644 "$root/target/licences-linux.txt" "$share/doc/$APP_PROGRAM/libraries.txt"
+desktop-file-validate "$share/applications/$APP_ID.desktop"
+appstreamcli validate --no-net "$share/metainfo/$APP_ID.metainfo.xml"
+
+envsubst <"$here/nfpm.yaml" >"$work/nfpm.yaml"
+for kind in deb rpm; do
+  nfpm package -f "$work/nfpm.yaml" -p $kind -t "$name-$machine.$kind"
+done
+
+# As `flatpak build-init` does, which asks for the whole development kit to be installed first.
+mkdir -p "$work/flatpak/var"
+cp -r "$TREE/usr" "$work/flatpak/files"
+cat >"$work/flatpak/metadata" <<END
+[Application]
+name=$APP_ID
+runtime=org.gnome.Platform/$machine/51
+sdk=org.gnome.Sdk/$machine/51
+END
+# 51 is GNOME's newest. Each is kept up for about a year, so this goes up with it.
+# The network is only for crash reports, after a yes. Files come through the system's own dialogs.
+flatpak build-finish "$work/flatpak" --command="$APP_PROGRAM" \
+  --socket=wayland --socket=fallback-x11 --share=ipc --device=dri --share=network
+# Its own sandbox, around a check of the icon, can't be made inside a container.
+flatpak build-export --disable-sandbox "$work/repo" "$work/flatpak" stable
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+  "$work/repo" "$name-$machine.flatpak" "$APP_ID" stable
+
+# With GTK and libadwaita inside, as files of their own that anybody can replace, which is what their licence, the LGPL,
+# asks for. For any distribution since 2024. The C library, Wayland and the graphics stay the
+# computer's own, as its drivers can need newer ones than any in here; linuxdeploy knows which. No decoder for HEIC goes
+# in, which would need a patent licence, see docs/architecture.md.
+app=$work/AppDir
+mkdir -p "$app/usr/lib"
+cp -r "$TREE/usr/share" "$app/usr/"
+# For the drawings on buttons. In lib/ and named without a folder in its list, so that it's found wherever the app is.
+modules=$(pkg-config --variable=gdk_pixbuf_binarydir gdk-pixbuf-2.0)
+"$modules/../../gdk-pixbuf-2.0/gdk-pixbuf-query-loaders" "$modules/loaders/libpixbufloader-svg.so" |
+  sed 's|^".*/\(.*\.so\)"|"\1"|' >"$app/usr/lib/loaders.cache"
+# Two that linuxdeploy leaves out by itself, but a small system may not have.
+libraries=$(pkg-config --variable=libdir glib-2.0)
+linuxdeploy --appdir "$app" --executable "$TREE/usr/bin/$APP_PROGRAM" --library "$modules/loaders/libpixbufloader-svg.so" \
+  --desktop-file "$share/applications/$APP_ID.desktop" --icon-file "$share/icons/hicolor/scalable/apps/$APP_ID.svg" \
+  --library "$libraries/libgpg-error.so.0" --library "$libraries/libcom_err.so.2" --custom-apprun "$here/AppRun"
+mkdir -p "$app/usr/share/icons/Adwaita" "$app/usr/share/glib-2.0/schemas" "$app/usr/share/mime"
+# How drawings are told apart from other files.
+cp /usr/share/mime/mime.cache "$app/usr/share/mime/"
+cp -r /usr/share/icons/Adwaita/index.theme /usr/share/icons/Adwaita/symbolic "$app/usr/share/icons/Adwaita/"
+cp /usr/share/glib-2.0/schemas/org.gtk.gtk4.* "$app/usr/share/glib-2.0/schemas/"
+glib-compile-schemas "$app/usr/share/glib-2.0/schemas"
+# The notices of those libraries, as their licences ask.
+for library in "$app"/usr/lib/*.so*; do
+  dpkg-query -S "*/${library##*/}" 2>/dev/null | sed -n 's/^\([^ :,]*\)[:,].*/\1/p'
+done | sort -u | while read -r package; do
+  install -Dm644 "/usr/share/doc/$package/copyright" "$app/usr/share/doc/$package/copyright"
+done
+appimagetool --runtime-file /usr/local/bin/appimage-runtime "$app" "$name-$machine.AppImage"
+cd "$out"
+ls -l

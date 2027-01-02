@@ -1,0 +1,14 @@
+[package]
+name = "crop-top"
+description = "The app for Linux desktops"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+workspace = "../app"
+
+[dependencies]
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+async-channel = "2"
+crop-top-app = { path = "../app" }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+say-so = { workspace = true }

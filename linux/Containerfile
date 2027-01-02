@@ -1,0 +1,40 @@
+# What the app for Linux is built in: the oldest system it runs on without a container, as it won't run on older ones than it was
+# built on. tools/run-linux uses it.
+FROM ubuntu:24.04 AS build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates curl git libadwaita-1-dev nasm pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+# The same version as in tools/Dockerfile.
+ENV RUSTUP_HOME=/usr/local/rustup
+RUN curl -fsSL https://sh.rustup.rs | CARGO_HOME=/usr/local/cargo sh -s -- -y --profile minimal --component clippy \
+    --default-toolchain 1.100
+ENV PATH="/usr/local/cargo/bin:${PATH}"
+
+# What makes the packages, for tools/package-linux.
+FROM build AS packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    adwaita-icon-theme appstream binutils desktop-file-utils file flatpak gettext-base librsvg2-common zstd \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    fetch() { curl -fsSL -o "/usr/local/bin/$1" "https://github.com/$2"; echo "$3  /usr/local/bin/$1" | sha256sum -c; }; \
+    machine=$(uname -m); \
+    case $machine in \
+      x86_64) \
+        nfpm=494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15 \
+        linuxdeploy=c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d \
+        appimagetool=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 \
+        runtime=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d ;; \
+      aarch64) \
+        nfpm=c8fbda66464c76d0dff238ac6edbca5d818c14b333a10611f7dd9a492b7cefde \
+        linuxdeploy=620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff \
+        appimagetool=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 \
+        runtime=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;; \
+    esac; \
+    fetch nfpm.tar.gz "goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_$(echo $machine | sed s/aarch64/arm64/).tar.gz" $nfpm; \
+    tar xzf /usr/local/bin/nfpm.tar.gz -C /usr/local/bin nfpm; rm /usr/local/bin/nfpm.tar.gz; \
+    fetch linuxdeploy "linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-$machine.AppImage" $linuxdeploy; \
+    fetch appimagetool "AppImage/appimagetool/releases/download/1.9.1/appimagetool-$machine.AppImage" $appimagetool; \
+    fetch appimage-runtime "AppImage/type2-runtime/releases/download/20251108/runtime-$machine" $runtime; \
+    chmod +x /usr/local/bin/*
+# Both are AppImages themselves, which can't be mounted in a container.
+ENV APPIMAGE_EXTRACT_AND_RUN=1

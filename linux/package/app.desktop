@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=${APP_NAME}
+GenericName=Picture editor
+Comment=Crop, resize and convert pictures to an exact size
+Exec=${APP_PROGRAM} %F
+Icon=${APP_ID}
+Terminal=false
+StartupNotify=true
+Categories=Graphics;2DGraphics;RasterGraphics;GTK;GNOME;
+Keywords=crop;resize;compress;convert;photo;image;picture;pixels;KB;
+MimeType=image/jpeg;image/png;image/webp;image/avif;image/heic;image/heif;image/gif;image/tiff;image/bmp;image/svg+xml;image/jxl;image/vnd.microsoft.icon;

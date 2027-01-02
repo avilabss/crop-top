@@ -1,0 +1,24 @@
+# The .deb and the .rpm, made by nfpm. TREE holds the files as they are installed.
+name: ${APP_PROGRAM}
+arch: ${ARCH}
+version: ${APP_VERSION}
+release: ${APP_BUILD}
+section: graphics
+maintainer: Avi Labs <${APP_CONTACT}>
+description: |
+  Crop, resize and convert pictures to an exact size
+  Pictures never leave the computer, and originals are never changed.
+homepage: https://${APP_SITE}
+license: MIT
+contents:
+  - src: ${TREE}/usr
+    dst: /usr
+    type: tree
+overrides:
+  deb:
+    depends: ["libc6 (>= 2.39)", "libgtk-4-1 (>= 4.14)", "libadwaita-1-0 (>= 1.5)"]
+    # For HEIC photos. Debian has the second one's part in the first.
+    recommends: [heif-gdk-pixbuf, libheif-plugin-libde265]
+  rpm:
+    # What the libraries call themselves, as the names of the packages differ from one distribution to the next.
+    depends: ["libc.so.6(GLIBC_2.39)(64bit)", "libgtk-4.so.1()(64bit)", "libadwaita-1.so.0(LIBADWAITA_1_0)(64bit)"]

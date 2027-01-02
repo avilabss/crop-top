@@ -1,0 +1,13 @@
+[bindings.kotlin]
+package_name = "net.avilabs.croptop.core"
+# So that Compose can tell what hasn't changed, and leaves it alone.
+generate_immutable_records = true
+
+# Kotlin's own Unit is what every function without a result returns, also in the code made here.
+[bindings.kotlin.rename]
+Unit = "LengthUnit"
+
+# In Swift these are part of the app itself, where SwiftUI has a "State" and a "Shape" of its own.
+[bindings.swift.rename]
+State = "CropTopState"
+Shape = "CropTopShape"

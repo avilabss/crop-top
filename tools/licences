@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Writes the notices of the libraries inside an app, which their licences ask to pass on. Run in app/:
+tools/licences x86_64-unknown-linux-gnu crop-top licences.txt"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+target, name, to = sys.argv[1:]
+
+
+def cargo(*command):
+    return subprocess.run(["cargo", *command, "--locked"], check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
+
+
+# Without macros, which run during the build and aren't in the result.
+tree = cargo("tree", "-p", name, "--target", target, "-e", "normal,no-proc-macro", "--prefix", "none", "-f", "{p}")
+shipped = {tuple(line.split()[:2]) for line in tree.splitlines()}
+packages = json.loads(cargo("metadata", "--format-version=1", "--filter-platform", target))["packages"]
+packages = [p for p in packages if p["source"] and (p["name"], "v" + p["version"]) in shipped]
+
+NOTICE = re.compile(r"licen[cs]e|copying|notice|copyright|third-party", re.I)
+texts, without = [], []
+for package in sorted(packages, key=lambda p: (p["name"], p["version"])):
+    folder = Path(package["manifest_path"]).parent
+    # In vendor/ is what a library itself was made from, such as Google's code for WebP.
+    files = sorted(f for f in [*folder.iterdir(), *folder.glob("vendor/*")] if f.is_file() and NOTICE.match(f.name))
+    # Some leave it out by mistake. Then the name of the licence and where the library comes from are all there is.
+    if not files:
+        without.append(f"{package['name']} {package['license']} {package['repository']}")
+    texts.append("\n".join([
+        f"{package['name']} {package['version']}", package["license"] or "", package["repository"] or "", "",
+        "\n\n".join(f.read_text("utf-8", "replace").strip() for f in files),
+    ]))
+Path(to).write_text("This app contains parts of these libraries.\n\n" + f"\n\n{'-' * 72}\n\n".join(texts) + "\n", "utf-8")
+print(f"{len(texts)} libraries, {len(without)} without a notice in their package:", *without, sep="\n  ")

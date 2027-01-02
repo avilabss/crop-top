@@ -1,0 +1,4 @@
+<paths>
+    <!-- Finished pictures that another app may read once they were shared, copied or dragged there. -->
+    <cache-path name="results" path="results/" />
+</paths>

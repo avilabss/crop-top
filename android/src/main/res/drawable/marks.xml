@@ -1,0 +1,7 @@
+<!-- The marks of icon/icon.svg. Its square is what Android shows of an icon, 72 of 108 units, before it cuts the corners. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="18" android:translateY="18" android:scaleX="2.25" android:scaleY="2.25">
+        <path android:strokeColor="#fff" android:strokeWidth="3" android:pathData="M10 5v17h17M5 10h17v17" />
+    </group>
+</vector>

@@ -1,0 +1,7 @@
+<resources>
+    <color name="pink">#cf0063</color>
+    <!-- What shows before the first picture: the colour of our own screen, so that nothing flashes. -->
+    <style name="Theme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

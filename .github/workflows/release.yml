@@ -11,7 +11,8 @@ on:
 permissions:
   contents: read
 
-# The limits in minutes are a guess until the first run: they end a build that hangs, which would else go on for six hours.
+# The limits in minutes end a build that hangs, which would else go on for six hours. They usually take 14 to 24 minutes; how long
+# the Mac's takes isn't known yet.
 jobs:
   version:
     runs-on: ubuntu-slim
@@ -32,7 +33,7 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: tools/run cargo test --locked -p crop-top-codecs --features apps
@@ -61,7 +62,7 @@ jobs:
           - { runner: windows-2025, kind: x64 }
           - { runner: windows-11-arm, kind: arm64 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     defaults:
       run:
         shell: pwsh
@@ -138,7 +139,7 @@ jobs:
     needs: version
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Gradle fetches the platform and the NDK by itself, once their licences are agreed to.

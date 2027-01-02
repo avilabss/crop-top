@@ -9,7 +9,7 @@ Crop Top as an app of its own, with everything the website does.
 - **Linux:** `.deb`, `.rpm`, Flatpak and AppImage. The AppImage can't open HEIC.
 - **Android** 8 and later. HEIC opens from Android 10 on.
 - **Windows** 10 (version 1809) and later: an installer, and a `.zip` that needs no installing. Windows may warn about it, as the app isn't signed yet: "More info", then "Run anyway".
-- **ARM64 computers** have downloads of their own for Linux and Windows. They haven't been tried on a real one yet.
+- **ARM64 computers** have downloads of their own for Linux and Windows. Nobody has worked with them yet: the one for Linux passed a test run, and the one for Windows starts.
 - **The Mac version comes later.** The website works there meanwhile, as it does on iPhone and iPad.
 - **Never saves over the picture you opened,** also after it was renamed.
 - **Asks after a crash** whether it may send a report. Without a yes it sends nothing.

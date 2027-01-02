@@ -27,7 +27,7 @@ The same tool as an app of its own, which opens and saves pictures without a bro
 - **Windows** 10 (version 1809) and later: an installer, and a `.zip` that needs no installing, for x64 and ARM64.
 - **Mac:** comes later. Until then the website does the same there, as it does on iPhone and iPad.
 
-The downloads for ARM64 computers haven't been tried on a real one yet. [Tell us](https://github.com/avilabss/crop-top/issues) if one doesn't run.
+Nobody has worked with the downloads for ARM64 computers yet. The one for Linux passed a test run from opening to saving, and the one for Windows starts. [Tell us](https://github.com/avilabss/crop-top/issues) if something doesn't work.
 
 When an app crashes, it asks at the next start whether it may send a report. Without a yes it sends nothing.
 

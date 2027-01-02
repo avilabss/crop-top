@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- For "Open in", "Open with" and the Mac's Dock. A viewer, as it never writes to what it opens. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Picture</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+		</dict>
+	</array>
+	<!-- The file itself and not a copy, so that the app knows where the original lies and leaves it alone. -->
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<!-- One window, as there is one frame and only one large photo in memory at a time. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<!-- Lets iPhones that can show 120 frames a second do so while the picture glides. -->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>AppSite</key>
+	<string>$(APP_SITE)</string>
+	<key>AppSource</key>
+	<string>$(APP_SOURCE)</string>
+	<!-- Lets a build of any kind try a report server on the local network. It opens nothing else to HTTP: only Say So uses the
+	     system's own connections, and only to the address built in, which is HTTPS in what people get. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,215 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		C70A00000000000000000001 /* App */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CropTop.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C70A00000000000000000009 /* identity.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = identity.xcconfig; path = ../identity.xcconfig; sourceTree = SOURCE_ROOT; };
+		C70A00000000000000000020 /* crop_top_app.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = crop_top_app.swift; path = "../app/target/xcode/crop_top_app.swift"; sourceTree = SOURCE_ROOT; };
+		C70A00000000000000000030 /* crop_top_app.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70A00000000000000000020 /* crop_top_app.swift */; };
+		C70A00000000000000000021 /* say_so.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = say_so.swift; path = "../app/target/xcode/say_so.swift"; sourceTree = SOURCE_ROOT; };
+		C70A00000000000000000031 /* say_so.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70A00000000000000000021 /* say_so.swift */; };
+		C70A00000000000000000022 /* say-so/SaySoApple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SaySoApple.swift; path = "../app/target/xcode/say-so/SaySoApple.swift"; sourceTree = SOURCE_ROOT; };
+		C70A00000000000000000032 /* say-so/SaySoApple.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70A00000000000000000022 /* say-so/SaySoApple.swift */; };
+		C70A00000000000000000028 /* licences.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = licences.txt; path = ../app/target/xcode/licences.txt; sourceTree = SOURCE_ROOT; };
+		C70A00000000000000000038 /* licences.txt in Resources */ = {isa = PBXBuildFile; fileRef = C70A00000000000000000028 /* licences.txt */; };
+		C70A00000000000000000004 /* CropTop */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C70A00000000000000000005 /* exceptions */, ); path = CropTop; sourceTree = "<group>"; };
+		C70A00000000000000000005 /* exceptions */ = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, Mac.entitlements, ); target = C70A0000000000000000000A /* CropTop */; };
+
+		C70A00000000000000000006 = {
+			isa = PBXGroup;
+			children = (
+				C70A00000000000000000009 /* identity.xcconfig */,
+				C70A00000000000000000004 /* CropTop */,
+				C70A00000000000000000008 /* Core */,
+				C70A00000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C70A00000000000000000007 /* Products */ = {isa = PBXGroup; children = (C70A00000000000000000001 /* App */, ); name = Products; sourceTree = "<group>"; };
+		C70A00000000000000000008 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				C70A00000000000000000020 /* crop_top_app.swift */,
+				C70A00000000000000000021 /* say_so.swift */,
+				C70A00000000000000000022 /* say-so/SaySoApple.swift */,
+				C70A00000000000000000028 /* licences.txt */,
+			);
+			name = Core;
+			sourceTree = "<group>";
+		};
+
+		C70A0000000000000000000A /* CropTop */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C70A00000000000000000014;
+			buildPhases = (
+				C70A0000000000000000000B /* Build the core */,
+				C70A0000000000000000000C /* Sources */,
+				C70A0000000000000000000D /* Frameworks */,
+				C70A0000000000000000000E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C70A00000000000000000004 /* CropTop */,
+			);
+			name = CropTop;
+			productName = CropTop;
+			productReference = C70A00000000000000000001 /* App */;
+			productType = "com.apple.product-type.application";
+		};
+		C70A0000000000000000000B /* Build the core */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Build the core";
+			outputPaths = (
+				"$(SRCROOT)/../app/target/xcode/crop_top_app.swift",
+				"$(SRCROOT)/../app/target/xcode/say_so.swift",
+				"$(SRCROOT)/../app/target/xcode/say-so/SaySoApple.swift",
+				"$(SRCROOT)/../app/target/xcode/licences.txt",
+				"$(SRCROOT)/../app/target/xcode/$(PLATFORM_NAME)/libcroptop.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/build-core.sh\"\n";
+		};
+		C70A0000000000000000000C /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C70A00000000000000000030 /* crop_top_app.swift in Sources */, C70A00000000000000000031 /* say_so.swift in Sources */, C70A00000000000000000032 /* say-so/SaySoApple.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
+		C70A0000000000000000000D /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C70A0000000000000000000E /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C70A00000000000000000038 /* licences.txt in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
+
+		C70A0000000000000000001E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = C70A00000000000000000017;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = C70A00000000000000000006;
+			productRefGroup = C70A00000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C70A0000000000000000000A /* CropTop */,
+			);
+		};
+
+		C70A00000000000000000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = CropTop/Mac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(APP_BUILD)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CropTop/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_NAME)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "$(APP_NAME) adds the pictures you save. It can't see any others.";
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = "$(APP_VERSION)";
+				OTHER_LDFLAGS = "$(SRCROOT)/../app/target/xcode/$(PLATFORM_NAME)/libcroptop.a";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
+				PRODUCT_MODULE_NAME = CropTop;
+				PRODUCT_NAME = "$(APP_NAME)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/../app/target/xcode";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C70A00000000000000000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = CropTop/Mac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(APP_BUILD)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CropTop/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_NAME)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "$(APP_NAME) adds the pictures you save. It can't see any others.";
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphone*]" = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				MARKETING_VERSION = "$(APP_VERSION)";
+				OTHER_LDFLAGS = "$(SRCROOT)/../app/target/xcode/$(PLATFORM_NAME)/libcroptop.a";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID)";
+				PRODUCT_MODULE_NAME = CropTop;
+				PRODUCT_NAME = "$(APP_NAME)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/../app/target/xcode";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		C70A00000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C70A00000000000000000009 /* identity.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		C70A00000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C70A00000000000000000009 /* identity.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
+				LD_EXPORT_SYMBOLS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+
+		C70A00000000000000000014 = {isa = XCConfigurationList; buildConfigurations = (C70A00000000000000000015 /* Debug */, C70A00000000000000000016 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C70A00000000000000000017 = {isa = XCConfigurationList; buildConfigurations = (C70A00000000000000000018 /* Debug */, C70A00000000000000000019 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = C70A0000000000000000001E /* Project object */;
+}
